@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台股 6 模型量化選股儀表板｜GLM · RF · XGBoost</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            terminal: {
+              bg: '#0b1120',
+              card: '#111827',
+              elevated: '#1e293b',
+              border: '#1f2937',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* 自訂捲軸樣式，維持暗黑終端機質感 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1120;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-rose-500/30 selection:text-rose-200">
+
+  <!-- ==================== 頂部導覽列 & 狀態列 ==================== -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-[#0b1120]/90 backdrop-blur-md">
+    <div class="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
+      <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <!-- 標題與副標題 -->
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-amber-500 shadow-lg shadow-rose-500/20">
+            <svg class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold tracking-tight text-white sm:text-xl">台股 6 模型量化選股儀表板</h1>
+            <p class="text-xs text-slate-400">GLM · Random Forest · XGBoost｜純台股 vs 混美股每日盤後對照</p>
+          </div>
+        </div>
+
+        <!-- 狀態標籤與操作按鈕 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- 資料日期 Pill -->
+          <div id="date-pill" class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900/90 px-3 py-1.5 text-xs font-medium text-slate-200 tabular-nums">
+            <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="header-data-date">資料日期：載入中...</span>
+          </div>
+
+          <!-- 資料來源模式 Badge -->
+          <div id="source-mode-badge" class="inline-flex items-center rounded-full border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-300">
+            GitHub Pages 自動讀取
+          </div>
+
+          <!-- 手動重新整理 -->
+          <button id="btn-refresh" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 active:scale-95">
+            <svg id="refresh-icon" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            重新整理
+          </button>
+
+          <!-- 連線與匯入設定 -->
+          <button id="btn-open-settings" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20 active:scale-95">
+            ⚙️ 連線與匯入設定
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== Demo 模式提示橫幅 (可關閉) ==================== -->
+  <div id="demo-banner" class="hidden border-b border-amber-500/30 bg-amber-500/10">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 text-xs text-amber-200 sm:px-6 lg:px-8">
+      <div class="flex items-center gap-2">
+        <span class="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 font-semibold text-amber-300">展示模擬模式</span>
+        <span>目前無法讀取相對路徑 <code class="rounded bg-black/30 px-1">./outputs/...</code>（預覽環境或本機直接開啟），已自動載入 30 檔台美股模擬資料。將此檔案上傳至 GitHub 並開啟 GitHub Pages，或在右上角「⚙️ 連線與匯入設定」填入 GitHub API 資訊即可讀取即時每日 CSV。</span>
+      </div>
+      <button id="btn-dismiss-demo" type="button" class="shrink-0 rounded p-1 text-amber-300 hover:bg-amber-500/20" aria-label="關閉提示">✕</button>
+    </div>
+  </div>
+
+  <!-- ==================== 主內容區塊 ==================== -->
+  <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+
+    <!-- 主分頁切換 (4 Tabs) -->
+    <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-wrap gap-1.5 rounded-xl border border-slate-800 bg-slate-900/80 p-1.5" role="tablist">
+        <button data-tab="TW_COMPARE" class="main-tab rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm">
+          🏆 台股 6 模型總對照
+        </button>
+        <button data-tab="TW_PURE" class="main-tab rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm">
+          🇹🇼 純台股 3 模型
+        </button>
+        <button data-tab="TW_MIXED" class="main-tab rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm">
+          🌐 混美股 3 模型
+        </button>
+        <button data-tab="US_MIXED" class="main-tab rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm">
+          🇺🇸 美股觀察
+        </button>
+      </div>
+
+      <!-- 子分頁切換 (GLM / RF / XGB，僅在 Tab 2, 3, 4 顯示) -->
+      <div id="subtab-container" class="hidden items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/80 p-1.5">
+        <span class="px-2 text-xs text-slate-400">演算法：</span>
+        <button data-subtab="GLM" class="sub-tab rounded-lg px-3 py-1.5 text-xs font-semibold transition">GLM</button>
+        <button data-subtab="RF" class="sub-tab rounded-lg px-3 py-1.5 text-xs font-semibold transition">Random Forest</button>
+        <button data-subtab="XGB" class="sub-tab rounded-lg px-3 py-1.5 text-xs font-semibold transition">XGBoost</button>
+      </div>
+    </div>
+
+    <!-- ==================== KPI 摘要卡片 (僅 Tab 1 顯示) ==================== -->
+    <section id="kpi-section" class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+      <div class="rounded-xl border border-slate-800 bg-[#111827] p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-400">最新資料日期</p>
+        <p id="kpi-date" class="mt-1.5 text-xl font-bold text-white tabular-nums sm:text-2xl">--</p>
+        <p class="mt-1 text-[11px] text-slate-500">每日 15:00 CST 自動更新</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-800 bg-[#111827] p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-400">掃描活躍標的家數</p>
+        <p id="kpi-count" class="mt-1.5 text-xl font-bold text-white tabular-nums sm:text-2xl">--</p>
+        <p class="mt-1 text-[11px] text-slate-500">近 20 日均量 &gt; 500 張</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-800 bg-[#111827] p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-400">高共識強勢股數</p>
+        <p id="kpi-consensus" class="mt-1.5 text-xl font-bold text-rose-400 tabular-nums sm:text-2xl">--</p>
+        <p class="mt-1 text-[11px] text-slate-500">6 模型平均名次 ≤ 30 或均機率 ≥ 55%</p>
+      </div>
+
+      <div class="rounded-xl border border-rose-500/30 bg-gradient-to-br from-[#111827] to-rose-950/20 p-4 shadow-sm">
+        <p class="text-xs font-medium text-rose-300">今日 #1 共識首選</p>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpi-top1-ticker" class="text-xl font-bold text-white tabular-nums sm:text-2xl">--</span>
+          <span id="kpi-top1-price" class="text-sm font-semibold text-rose-400 tabular-nums">--</span>
+        </div>
+        <p id="kpi-top1-meta" class="mt-1 text-[11px] text-slate-400 tabular-nums">平均名次 --</p>
+      </div>
+    </section>
+
+    <!-- ==================== Top 5 共識焦點 (僅 Tab 1 顯示) ==================== -->
+    <section id="spotlight-section" class="mb-6">
+      <div class="mb-2.5 flex items-center justify-between">
+        <h2 class="flex items-center gap-2 text-sm font-semibold text-slate-200">
+          <span class="inline-block h-2 w-2 rounded-full bg-rose-500"></span>
+          Top 5 高共識焦點股（點擊卡片可開啟 6 模型深度透視）
+        </h2>
+        <span class="text-[11px] text-slate-400">紅條：純台股均機率｜琥珀條：混美股均機率</span>
+      </div>
+      <div id="spotlight-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <!-- JS 動態生成 Top 5 卡片 -->
+      </div>
+    </section>
+
+    <!-- ==================== 篩選、搜尋與檢視工具列 ==================== -->
+    <section class="mb-4 rounded-xl border border-slate-800 bg-[#111827] p-4 shadow-sm">
+      <div class="flex flex-col gap-3">
+        <!-- 第一排：搜尋、持股切換、下載 CSV -->
+        <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex flex-1 flex-wrap items-center gap-2">
+            <!-- 股票代碼搜尋 -->
+            <div class="relative w-full sm:w-60">
+              <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input id="search-input" type="text" placeholder="搜尋代碼 (如 2330, 2880, NVDA)..." class="w-full rounded-lg border border-slate-700 bg-slate-900 py-2 pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:border-rose-500 focus:outline-none focus:ring-1 focus:ring-rose-500 sm:text-sm" />
+            </div>
+
+            <!-- 競賽持股快速篩選 -->
+            <button id="btn-watchlist-only" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-amber-500/50 hover:text-amber-300">
+              <span id="watchlist-star-icon">☆</span>
+              <span>只看我的持股</span>
+              <span id="watchlist-count-badge" class="rounded-full bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400 tabular-nums">0</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Tab 1 專屬：顯示模式切換 -->
+            <div id="view-mode-group" class="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-xs">
+              <button data-view="BOTH" class="view-mode-btn rounded-md px-2.5 py-1.5 font-medium transition">名次+機率</button>
+              <button data-view="RANK" class="view-mode-btn rounded-md px-2.5 py-1.5 font-medium transition">僅看名次</button>
+              <button data-view="PROB" class="view-mode-btn rounded-md px-2.5 py-1.5 font-medium transition">僅看機率</button>
+            </div>
+
+            <!-- 下載目前篩選結果 CSV -->
+            <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700 active:scale-95">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              下載篩選 CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- 第二排：數值篩選條件 -->
+        <div class="flex flex-wrap items-center gap-2.5 border-t border-slate-800/80 pt-3 text-xs">
+          <!-- 最高股價 -->
+          <label class="flex items-center gap-1.5 text-slate-400">
+            <span>股價上限：</span>
+            <select id="filter-max-price" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 focus:border-rose-500 focus:outline-none">
+              <option value="ALL">不限</option>
+              <option value="50">≤ 50 元</option>
+              <option value="100">≤ 100 元</option>
+              <option value="200">≤ 200 元</option>
+            </select>
+          </label>
+
+          <!-- 最低成交量 -->
+          <label class="flex items-center gap-1.5 text-slate-400">
+            <span id="filter-vol-label">最低成交量：</span>
+            <select id="filter-min-vol" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 focus:border-rose-500 focus:outline-none">
+              <!-- JS 依據台股(張) / 美股(股)動態填入 -->
+            </select>
+          </label>
+
+          <!-- Tab 1 專屬：共識條件 -->
+          <label id="filter-consensus-wrap" class="flex items-center gap-1.5 text-slate-400">
+            <span>共識門檻：</span>
+            <select id="filter-consensus" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 focus:border-rose-500 focus:outline-none">
+              <option value="ALL">全部標的</option>
+              <option value="TOP30">平均名次 ≤ 30</option>
+              <option value="ALL50">6 模型皆 &gt; 50%</option>
+              <option value="ALL55">6 模型皆 &gt; 55%</option>
+            </select>
+          </label>
+
+          <!-- 每頁筆數 -->
+          <label class="ml-auto flex items-center gap-1.5 text-slate-400">
+            <span>顯示筆數：</span>
+            <select id="page-size-select" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 focus:border-rose-500 focus:outline-none">
+              <option value="50">50 筆</option>
+              <option value="100">100 筆</option>
+              <option value="ALL">全部顯示</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 主資料表格 ==================== -->
+    <section class="overflow-hidden rounded-xl border border-slate-800 bg-[#111827] shadow-lg">
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left text-xs sm:text-sm">
+          <thead id="table-head" class="border-b border-slate-800 bg-slate-900/95 text-[11px] uppercase tracking-wider text-slate-400">
+            <!-- JS 動態生成表頭 -->
+          </thead>
+          <tbody id="table-body" class="divide-y divide-slate-800/70 tabular-nums">
+            <!-- JS 動態生成資料列 -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 底部資訊與分頁列 -->
+      <div class="flex flex-col items-center justify-between gap-3 border-t border-slate-800 bg-slate-900/60 px-4 py-3 text-xs text-slate-400 sm:flex-row">
+        <div id="table-summary" class="tabular-nums">顯示第 0 - 0 筆，共 0 筆</div>
+        <div id="pagination-controls" class="flex items-center gap-1.5">
+          <button id="btn-prev-page" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40">上一頁</button>
+          <span id="page-indicator" class="px-2 tabular-nums text-slate-300">1 / 1</span>
+          <button id="btn-next-page" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40">下一頁</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 頁尾免責與說明 -->
+    <footer class="mt-8 pb-8 text-center text-xs text-slate-500">
+      <p>資料來源：R 語言 6 模型盤後自動化管線（GLM / Random Forest / XGBoost）｜本儀表板僅供課程量化實戰與統計學習研究參考，不構成投資建議。</p>
+    </footer>
+  </main>
+
+  <!-- ==================== 個股 6 模型深度透視 Modal ==================== -->
+  <div id="stock-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-700 bg-[#111827] p-5 shadow-2xl sm:p-6">
+      <!-- 標題列 -->
+      <div class="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h3 id="modal-ticker" class="text-2xl font-bold text-white tabular-nums">--</h3>
+            <span id="modal-market-badge" class="rounded-full bg-rose-500/15 px-2.5 py-0.5 text-xs font-semibold text-rose-300">台股</span>
+            <button id="modal-star-btn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-amber-300 hover:bg-slate-700">☆ 加入持股</button>
+          </div>
+          <p id="modal-subtitle" class="mt-1 text-xs text-slate-400 tabular-nums">資料日期：--</p>
+        </div>
+        <button id="btn-close-stock-modal" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
+      </div>
+
+      <!-- 基本價量數據 -->
+      <div class="mt-4 grid grid-cols-3 gap-3">
+        <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3">
+          <p class="text-[11px] text-slate-400">最新收盤價</p>
+          <p id="modal-close" class="mt-1 text-lg font-bold text-white tabular-nums">--</p>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3">
+          <p id="modal-vol-label" class="text-[11px] text-slate-400">成交量 (張)</p>
+          <p id="modal-vol" class="mt-1 text-lg font-bold text-white tabular-nums">--</p>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3">
+          <p id="modal-rank-label" class="text-[11px] text-slate-400">6 模型平均名次</p>
+          <p id="modal-rank" class="mt-1 text-lg font-bold text-rose-400 tabular-nums">--</p>
+        </div>
+      </div>
+
+      <!-- 6 模型橫向機率長條圖 -->
+      <div class="mt-5 rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+        <div class="mb-3 flex items-center justify-between">
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-300">模型預測上漲機率對照（50% 虛線為多空分界）</h4>
+          <span class="text-[11px] text-slate-500">數值越高代表未來 5 日漲幅 &gt; 1% 機率越高</span>
+        </div>
+        <div id="modal-bars-container" class="space-y-3">
+          <!-- JS 動態生成水平長條圖 -->
+        </div>
+      </div>
+
+      <!-- 純台股 vs 混美股分歧診斷 -->
+      <div id="modal-divergence-box" class="mt-4 rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 text-xs leading-relaxed text-slate-300">
+        <!-- JS 動態生成診斷說明 -->
+      </div>
+
+      <!-- 外部快速驗證連結 -->
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-4">
+        <span class="text-xs text-slate-400">快速開啟 K 線與籌碼驗證：</span>
+        <div id="modal-external-links" class="flex flex-wrap gap-2">
+          <!-- JS 動態生成外部連結 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 連線與匯入設定 Modal ==================== -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-700 bg-[#111827] p-5 shadow-2xl sm:p-6">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3.5">
+        <div>
+          <h3 class="text-base font-bold text-white">⚙️ 資料連線與本地匯入設定</h3>
+          <p class="mt-0.5 text-xs text-slate-400">支援 GitHub Pages 自動讀取、私人倉庫 API 直連與本機 CSV 上傳</p>
+        </div>
+        <button id="btn-close-settings" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
+      </div>
+
+      <!-- 模式選擇分頁 -->
+      <div class="mt-4 grid grid-cols-3 gap-1.5 rounded-xl border border-slate-800 bg-slate-900 p-1 text-xs">
+        <button data-smode="PAGES" class="settings-mode-tab rounded-lg py-2 font-semibold transition">1. GitHub Pages</button>
+        <button data-smode="API" class="settings-mode-tab rounded-lg py-2 font-semibold transition">2. GitHub API</button>
+        <button data-smode="LOCAL" class="settings-mode-tab rounded-lg py-2 font-semibold transition">3. 上傳本地 CSV</button>
+      </div>
+
+      <!-- 選項 1: GitHub Pages -->
+      <div id="settings-pane-PAGES" class="settings-pane mt-4 space-y-3 text-xs text-slate-300">
+        <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-4 leading-relaxed">
+          <p class="font-semibold text-white">同倉庫相對路徑模式（預設推薦）</p>
+          <p class="mt-1.5 text-slate-400">只要將此 <code class="rounded bg-slate-800 px-1 text-rose-300">index.html</code> 放在你的 GitHub 倉庫根目錄並開啟 GitHub Pages，網頁會自動讀取 <code class="rounded bg-slate-800 px-1">./outputs/...</code> 底下每天 15:00 更新的最新 CSV。</p>
+        </div>
+        <button id="btn-apply-pages" type="button" class="w-full rounded-xl bg-rose-600 py-2.5 text-xs font-semibold text-white transition hover:bg-rose-500">
+          切換為 GitHub Pages 自動模式並重新載入
+        </button>
+      </div>
+
+      <!-- 選項 2: GitHub API 直連 (支援 Private Repo) -->
+      <div id="settings-pane-API" class="settings-pane mt-4 hidden space-y-3 text-xs">
+        <p class="text-slate-400">若你的倉庫設為 <strong class="text-amber-300">Private（私人）</strong> 且不想公開 GitHub Pages，可填入 GitHub 帳號、倉庫名稱與 Personal Access Token，瀏覽器將直接透過 GitHub API 讀取最新檔案（設定僅儲存在你的瀏覽器 <code class="rounded bg-slate-800 px-1">localStorage</code>）。</p>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-slate-300">GitHub 帳號 (Owner)</label>
+            <input id="api-owner" type="text" placeholder="william911530-cmyk" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white focus:border-rose-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="mb-1 block text-slate-300">倉庫名稱 (Repo)</label>
+            <input id="api-repo" type="text" placeholder="tw-stock-competition" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white focus:border-rose-500 focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-slate-300">分支 (Branch)</label>
+            <input id="api-branch" type="text" value="main" placeholder="main" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white focus:border-rose-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="mb-1 block text-slate-300">Personal Access Token (私人倉庫必填)</label>
+            <input id="api-token" type="password" placeholder="ghp_... 或 github_pat_..." class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white focus:border-rose-500 focus:outline-none" />
+          </div>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button id="btn-save-api" type="button" class="flex-1 rounded-xl bg-rose-600 py-2.5 font-semibold text-white transition hover:bg-rose-500">儲存並立即連線讀取</button>
+          <button id="btn-clear-api" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 font-medium text-slate-300 hover:bg-slate-700">清除設定</button>
+        </div>
+      </div>
+
+      <!-- 選項 3: 手動上傳本地 CSV -->
+      <div id="settings-pane-LOCAL" class="settings-pane mt-4 hidden space-y-3 text-xs">
+        <p class="text-slate-400">可將電腦或手機下載的任一 <code class="rounded bg-slate-800 px-1">LATEST_*.csv</code> 直接拖曳進下方區塊，立即在目前分頁中視覺化檢視（資料完全在瀏覽器端解析，不會上傳至任何伺服器）。</p>
+        <label id="drop-zone" class="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-700 bg-slate-900/60 p-8 text-center transition hover:border-rose-500/60 hover:bg-slate-900">
+          <svg class="mb-2 h-8 w-8 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          </svg>
+          <span class="font-semibold text-slate-200">點擊選擇 CSV 檔案，或直接拖曳至此</span>
+          <span class="mt-1 text-[11px] text-slate-500">自動偵測為「6 模型總對照表」或「單一模型排行榜」</span>
+          <input id="local-file-input" type="file" accept=".csv,text/csv" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 浮動 Toast 提示 ==================== -->
+  <div id="toast-container" class="pointer-events-none fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+  <!-- ==================== 核心應用程式邏輯 (Vanilla JS) ==================== -->
+  <script>
+    // =========================================================================
+    // 1. 路徑常數與全域狀態管理
+    // =========================================================================
+    const CSV_PATHS = {
+      TW_COMPARE: 'outputs/TW_6models_compare/LATEST_TW_COMPARE_6MODELS.csv',
+      TW_PURE: {
+        GLM: 'outputs/TW_pure/glm/LATEST_TW_pure_GLM.csv',
+        RF:  'outputs/TW_pure/rf/LATEST_TW_pure_RF.csv',
+        XGB: 'outputs/TW_pure/xgb/LATEST_TW_pure_XGB.csv',
+      },
+      TW_MIXED: {
+        GLM: 'outputs/TW_mixed/glm/LATEST_TW_mixed_GLM.csv',
+        RF:  'outputs/TW_mixed/rf/LATEST_TW_mixed_RF.csv',
+        XGB: 'outputs/TW_mixed/xgb/LATEST_TW_mixed_XGB.csv',
+      },
+      US_MIXED: {
+        GLM: 'outputs/US_mixed/glm/LATEST_US_mixed_GLM.csv',
+        RF:  'outputs/US_mixed/rf/LATEST_US_mixed_RF.csv',
+        XGB: 'outputs/US_mixed/xgb/LATEST_US_mixed_XGB.csv',
+      }
+    };
+
+    const PROB_COL_MAP = {
+      TW_PURE:  { GLM: 'Prob_Pure_GLM', RF: 'Prob_Pure_RF', XGB: 'Prob_Pure_XGB' },
+      TW_MIXED: { GLM: 'Prob_Mix_GLM',  RF: 'Prob_Mix_RF',  XGB: 'Prob_Mix_XGB'  },
+      US_MIXED: { GLM: 'Prob_Mix_GLM',  RF: 'Prob_Mix_RF',  XGB: 'Prob_Mix_XGB'  },
+    };
+
+    const state = {
+      activeTab: 'TW_COMPARE',      // TW_COMPARE | TW_PURE | TW_MIXED | US_MIXED
+      activeSubTab: 'XGB',          // GLM | RF | XGB
+      viewMode: 'BOTH',             // BOTH | RANK | PROB (Tab 1 only)
+      sourceMode: 'PAGES',          // PAGES | API | LOCAL | DEMO
+      apiConfig: loadApiConfig(),
+      watchlist: loadWatchlist(),
+      onlyWatchlist: false,
+      searchQuery: '',
+      maxPrice: 'ALL',
+      minVol: 'ALL',
+      consensusFilter: 'ALL',
+      sortKey: 'Avg_Rank_6',
+      sortDir: 'asc',
+      pageSize: 50,
+      currentPage: 1,
+      rawRows: [],
+      filteredRows: [],
+      cache: {},                    // 暫存已抓過的 CSV 資料，切換分頁秒開
+      demoDismissed: false,
+    };
+
+    // =========================================================================
+    // 2. LocalStorage 存取（持股清單 & GitHub API 設定）
+    // =========================================================================
+    function loadWatchlist() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('tw6_watchlist') || '[]');
+        return new Set(Array.isArray(saved) ? saved : []);
+      } catch {
+        return new Set();
+      }
+    }
+
+    function saveWatchlist() {
+      localStorage.setItem('tw6_watchlist', JSON.stringify(Array.from(state.watchlist)));
+      updateWatchlistBadge();
+    }
+
+    function loadApiConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('tw6_api_config') || 'null');
+        if (saved && saved.owner && saved.repo) {
+          return saved;
+        }
+      } catch {}
+      return { enabled: false, owner: 'william911530-cmyk', repo: '', branch: 'main', token: '' };
+    }
+
+    function saveApiConfig(cfg) {
+      state.apiConfig = cfg;
+      localStorage.setItem('tw6_api_config', JSON.stringify(cfg));
+    }
+
+    // =========================================================================
+    // 3. 穩健的 Vanilla JS CSV 解析器（支援引號、CRLF/LF、自動數值轉型）
+    // =========================================================================
+    function parseCSV(text) {
+      // 移除 UTF-8 BOM
+      const clean = text.replace(/^\uFEFF/, '').trim();
+      if (!clean) return [];
+
+      const rows = [];
+      let currentRow = [];
+      let currentVal = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        const next = clean[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            currentVal += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            currentVal += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            currentRow.push(currentVal.trim());
+            currentVal = '';
+          } else if (ch === '\r' && next === '\n') {
+            currentRow.push(currentVal.trim());
+            rows.push(currentRow);
+            currentRow = [];
+            currentVal = '';
+            i++;
+          } else if (ch === '\n' || ch === '\r') {
+            currentRow.push(currentVal.trim());
+            rows.push(currentRow);
+            currentRow = [];
+            currentVal = '';
+          } else {
+            currentVal += ch;
+          }
+        }
+      }
+      if (currentVal.length > 0 || currentRow.length > 0) {
+        currentRow.push(currentVal.trim());
+        rows.push(currentRow);
+      }
+
+      if (rows.length < 2) return [];
+      const headers = rows[0];
+      const stringCols = new Set(['Ticker', 'Data_Date', 'Market']);
+
+      return rows.slice(1).filter(r => r.length >= 2 && r.some(v => v !== '')).map(cols => {
+        const obj = {};
+        headers.forEach((h, idx) => {
+          const raw = cols[idx] ?? '';
+          if (stringCols.has(h)) {
+            obj[h] = raw;
+          } else {
+            const num = Number(raw);
+            obj[h] = (raw !== '' && !Number.isNaN(num)) ? num : raw;
+          }
+        });
+        return obj;
+      });
+    }
+
+    // =========================================================================
+    // 4. 內建高擬真 30 檔台美股 Demo 資料（預覽環境或本機 file:// 自動退回）
+    // =========================================================================
+    function generateDemoData() {
+      const today = '2026-12-03';
+      const twTickers = [
+        ['2330.TW', 1065.0, 38420], ['2454.TW', 1320.0, 9540],  ['2880.TW', 26.85, 24150],
+        ['2884.TW', 28.40, 31200],  ['2887.TW', 18.65, 28900],  ['2603.TW', 218.5, 42100],
+        ['1714.TW', 19.35, 11420],  ['2072.TW', 214.0, 3850],   ['2305.TW', 17.80, 9620],
+        ['1319.TW', 112.5, 6840],   ['2317.TW', 208.0, 61200],  ['2382.TW', 298.5, 27400],
+        ['3231.TW', 114.0, 34100],  ['2609.TW', 74.20, 48300],  ['2881.TW', 91.80, 22600],
+        ['2882.TW', 68.50, 26700],  ['2891.TW', 37.90, 45900],  ['2303.TW', 46.25, 53100],
+        ['3037.TW', 162.0, 14800],  ['2357.TW', 612.0, 4120],   ['3711.TW', 168.5, 18900],
+        ['2345.TW', 648.0, 3290],   ['3008.TW', 2485.0, 920],   ['2379.TW', 515.0, 3780],
+        ['2618.TW', 41.60, 39200],  ['2610.TW', 24.95, 44100],  ['1519.TW', 685.0, 2840],
+        ['3017.TW', 672.0, 5130],   ['2376.TW', 286.0, 8450],   ['6669.TW', 2190.0, 1480],
+      ];
+
+      // 產生穩定的偽隨機機率（讓前幾名自然呈現高共識）
+      const seedRand = (seed) => {
+        const x = Math.sin(seed * 9301 + 49297) * 233280;
+        return x - Math.floor(x);
+      };
+
+      const twBase = twTickers.map(([ticker, close, vol], i) => {
+        const strength = Math.max(0.36, 0.69 - i * 0.0095);
+        const pMixGLM  = +(Math.min(0.88, Math.max(0.28, strength + (seedRand(i * 11 + 1) - 0.5) * 0.09))).toFixed(4);
+        const pMixRF   = +(Math.min(0.88, Math.max(0.28, strength + (seedRand(i * 11 + 2) - 0.5) * 0.11))).toFixed(4);
+        const pMixXGB  = +(Math.min(0.88, Math.max(0.28, strength + (seedRand(i * 11 + 3) - 0.5) * 0.08))).toFixed(4);
+        const pPureGLM = +(Math.min(0.88, Math.max(0.28, strength + (seedRand(i * 11 + 4) - 0.5) * 0.10))).toFixed(4);
+        const pPureRF  = +(Math.min(0.88, Math.max(0.28, strength + (seedRand(i * 11 + 5) - 0.5) * 0.12))).toFixed(4);
+        const pPureXGB = +(Math.min(0.88, Math.max(0.28, strength + (seedRand(i * 11 + 6) - 0.5) * 0.07))).toFixed(4);
+        return {
+          Ticker: ticker, Data_Date: today, Close: close, Volume_Lot: vol,
+          Prob_Mix_GLM: pMixGLM, Prob_Mix_RF: pMixRF, Prob_Mix_XGB: pMixXGB,
+          Prob_Pure_GLM: pPureGLM, Prob_Pure_RF: pPureRF, Prob_Pure_XGB: pPureXGB
+        };
+      });
+
+      const assignRanks = (arr, probKey, rankKey) => {
+        const sorted = [...arr].sort((a, b) => b[probKey] - a[probKey]);
+        sorted.forEach((item, idx) => { item[rankKey] = idx + 1; });
+      };
+
+      assignRanks(twBase, 'Prob_Mix_GLM',  'Rank_Mix_GLM');
+      assignRanks(twBase, 'Prob_Mix_RF',   'Rank_Mix_RF');
+      assignRanks(twBase, 'Prob_Mix_XGB',  'Rank_Mix_XGB');
+      assignRanks(twBase, 'Prob_Pure_GLM', 'Rank_Pure_GLM');
+      assignRanks(twBase, 'Prob_Pure_RF',  'Rank_Pure_RF');
+      assignRanks(twBase, 'Prob_Pure_XGB', 'Rank_Pure_XGB');
+
+      twBase.forEach(r => {
+        r.Avg_Rank_6 = +((r.Rank_Mix_GLM + r.Rank_Mix_RF + r.Rank_Mix_XGB +
+                          r.Rank_Pure_GLM + r.Rank_Pure_RF + r.Rank_Pure_XGB) / 6).toFixed(1);
+      });
+      twBase.sort((a, b) => a.Avg_Rank_6 - b.Avg_Rank_6);
+
+      const makeSingle = (arr, probKey) => [...arr]
+        .sort((a, b) => b[probKey] - a[probKey])
+        .map((r, idx) => ({
+          Rank: idx + 1, Ticker: r.Ticker, Data_Date: r.Data_Date,
+          Close: r.Close, Volume_Lot: r.Volume_Lot, [probKey]: r[probKey]
+        }));
+
+      const usTickers = [
+        ['NVDA', 142.80, 215400000], ['SWKS', 96.45, 3420000],  ['WSM', 178.20, 1890000],
+        ['AAPL', 238.50, 48200000],  ['MSFT', 432.10, 21300000], ['AMD', 148.90, 39800000],
+        ['TSM', 196.40, 15200000],   ['AVGO', 174.60, 24100000], ['META', 598.30, 12900000],
+        ['GOOGL', 176.20, 19800000], ['AMZN', 212.40, 34500000], ['TSLA', 352.70, 82400000],
+      ];
+
+      const usBase = usTickers.map(([ticker, close, shares], i) => {
+        const s = Math.max(0.40, 0.68 - i * 0.02);
+        return {
+          Ticker: ticker, Data_Date: today, Close: close, Volume_Shares: shares,
+          Prob_Mix_GLM: +(s + (seedRand(i * 7 + 1) - 0.5) * 0.08).toFixed(4),
+          Prob_Mix_RF:  +(s + (seedRand(i * 7 + 2) - 0.5) * 0.10).toFixed(4),
+          Prob_Mix_XGB: +(s + (seedRand(i * 7 + 3) - 0.5) * 0.08).toFixed(4),
+        };
+      });
+
+      const makeUS = (probKey) => [...usBase]
+        .sort((a, b) => b[probKey] - a[probKey])
+        .map((r, idx) => ({
+          Rank: idx + 1, Ticker: r.Ticker, Data_Date: r.Data_Date,
+          Close: r.Close, Volume_Shares: r.Volume_Shares, [probKey]: r[probKey]
+        }));
+
+      return {
+        [CSV_PATHS.TW_COMPARE]: twBase,
+        [CSV_PATHS.TW_PURE.GLM]: makeSingle(twBase, 'Prob_Pure_GLM'),
+        [CSV_PATHS.TW_PURE.RF]:  makeSingle(twBase, 'Prob_Pure_RF'),
+        [CSV_PATHS.TW_PURE.XGB]: makeSingle(twBase, 'Prob_Pure_XGB'),
+        [CSV_PATHS.TW_MIXED.GLM]: makeSingle(twBase, 'Prob_Mix_GLM'),
+        [CSV_PATHS.TW_MIXED.RF]:  makeSingle(twBase, 'Prob_Mix_RF'),
+        [CSV_PATHS.TW_MIXED.XGB]: makeSingle(twBase, 'Prob_Mix_XGB'),
+        [CSV_PATHS.US_MIXED.GLM]: makeUS('Prob_Mix_GLM'),
+        [CSV_PATHS.US_MIXED.RF]:  makeUS('Prob_Mix_RF'),
+        [CSV_PATHS.US_MIXED.XGB]: makeUS('Prob_Mix_XGB'),
+      };
+    }
+
+    const DEMO_DATA = generateDemoData();
+
+    // =========================================================================
+    // 5. 資料讀取引擎（支援 GitHub Pages / GitHub API / Demo 退回）
+    // =========================================================================
+    function getCurrentPath() {
+      if (state.activeTab === 'TW_COMPARE') return CSV_PATHS.TW_COMPARE;
+      return CSV_PATHS[state.activeTab][state.activeSubTab];
+    }
+
+    async function fetchCSVText(relPath) {
+      // 模式 A：GitHub API 直連模式（支援私人倉庫）
+      if (state.apiConfig.enabled && state.apiConfig.owner && state.apiConfig.repo) {
+        const { owner, repo, branch, token } = state.apiConfig;
+        const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${relPath}?ref=${encodeURIComponent(branch || 'main')}&t=${Date.now()}`;
+        const headers = { 'Accept': 'application/vnd.github.v3.raw' };
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+        const res = await fetch(url, { headers, cache: 'no-store' });
+        if (!res.ok) throw new Error(`GitHub API 讀取失敗 (${res.status})`);
+        return { text: await res.text(), mode: 'API' };
+      }
+
+      // 模式 B：GitHub Pages 同倉庫相對路徑
+      const url = `./${relPath}?t=${Date.now()}`;
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      // 防止 SPA 404 回傳 HTML
+      if (text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) {
+        throw new Error('回傳非 CSV 格式');
+      }
+      return { text, mode: 'PAGES' };
+    }
+
+    async function loadActiveDataset(forceReload = false) {
+      const path = getCurrentPath();
+      const refreshIcon = document.getElementById('refresh-icon');
+      refreshIcon.classList.add('animate-spin');
+
+      try {
+        if (!forceReload && state.cache[path]) {
+          state.rawRows = state.cache[path].rows;
+          state.sourceMode = state.cache[path].mode;
+        } else {
+          const { text, mode } = await fetchCSVText(path);
+          const rows = parseCSV(text);
+          if (rows.length === 0) throw new Error('CSV 內容為空');
+          state.rawRows = rows;
+          state.sourceMode = mode;
+          state.cache[path] = { rows, mode };
+        }
+        document.getElementById('demo-banner').classList.add('hidden');
+      } catch (err) {
+        console.warn('[Fallback to Demo Mode]', err.message);
+        state.rawRows = DEMO_DATA[path] || [];
+        state.sourceMode = 'DEMO';
+        if (!state.demoDismissed) {
+          document.getElementById('demo-banner').classList.remove('hidden');
+        }
+      } finally {
+        refreshIcon.classList.remove('animate-spin');
+        updateHeaderStatus();
+        resetDefaultSort();
+        populateVolumeFilterOptions();
+        applyFiltersAndRender();
+      }
+    }
+
+    // =========================================================================
+    // 6. 篩選、排序與分頁核心
+    // =========================================================================
+    function resetDefaultSort() {
+      if (state.activeTab === 'TW_COMPARE') {
+        state.sortKey = 'Avg_Rank_6';
+        state.sortDir = 'asc';
+      } else {
+        state.sortKey = 'Rank';
+        state.sortDir = 'asc';
+      }
+      state.currentPage = 1;
+    }
+
+    function populateVolumeFilterOptions() {
+      const select = document.getElementById('filter-min-vol');
+      const label = document.getElementById('filter-vol-label');
+      const isUS = state.activeTab === 'US_MIXED';
+      label.textContent = isUS ? '最低成交量 (股)：' : '最低成交量 (張)：';
+
+      const prev = state.minVol;
+      select.innerHTML = isUS
+        ? `<option value="ALL">不限</option>
+           <option value="1000000">≥ 100 萬股</option>
+           <option value="5000000">≥ 500 萬股</option>
+           <option value="10000000">≥ 1,000 萬股</option>`
+        : `<option value="ALL">不限</option>
+           <option value="1000">≥ 1,000 張</option>
+           <option value="3000">≥ 3,000 張</option>
+           <option value="5000">≥ 5,000 張</option>`;
+
+      // 若切換市場後原選項不存在則歸零
+      if ([...select.options].some(o => o.value === prev)) {
+        select.value = prev;
+      } else {
+        state.minVol = 'ALL';
+        select.value = 'ALL';
+      }
+    }
+
+    function applyFiltersAndRender() {
+      const q = state.searchQuery.trim().toUpperCase();
+      const maxP = state.maxPrice === 'ALL' ? Infinity : Number(state.maxPrice);
+      const minV = state.minVol === 'ALL' ? 0 : Number(state.minVol);
+      const isUS = state.activeTab === 'US_MIXED';
+      const volKey = isUS ? 'Volume_Shares' : 'Volume_Lot';
+
+      let list = state.rawRows.filter(r => {
+        if (q && !String(r.Ticker || '').toUpperCase().includes(q)) return false;
+        if (state.onlyWatchlist && !state.watchlist.has(r.Ticker)) return false;
+        if (Number(r.Close) > maxP) return false;
+        if (Number(r[volKey] || 0) < minV) return false;
+
+        if (state.activeTab === 'TW_COMPARE' && state.consensusFilter !== 'ALL') {
+          const probs = [r.Prob_Mix_GLM, r.Prob_Mix_RF, r.Prob_Mix_XGB, r.Prob_Pure_GLM, r.Prob_Pure_RF, r.Prob_Pure_XGB];
+          if (state.consensusFilter === 'TOP30' && Number(r.Avg_Rank_6) > 30) return false;
+          if (state.consensusFilter === 'ALL50' && !probs.every(p => Number(p) > 0.50)) return false;
+          if (state.consensusFilter === 'ALL55' && !probs.every(p => Number(p) > 0.55)) return false;
+        }
+        return true;
+      });
+
+      // 排序
+      const { sortKey, sortDir } = state;
+      const mult = sortDir === 'asc' ? 1 : -1;
+      list.sort((a, b) => {
+        const va = a[sortKey];
+        const vb = b[sortKey];
+        if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * mult;
+        return String(va ?? '').localeCompare(String(vb ?? '')) * mult;
+      });
+
+      state.filteredRows = list;
+
+      // 確保頁碼合法
+      const totalPages = state.pageSize === 'ALL' ? 1 : Math.max(1, Math.ceil(list.length / Number(state.pageSize)));
+      if (state.currentPage > totalPages) state.currentPage = totalPages;
+
+      renderTabUI();
+      if (state.activeTab === 'TW_COMPARE') {
+        renderKPIsAndSpotlight();
+      }
+      renderTable();
+    }
+
+    // =========================================================================
+    // 7. UI 渲染函數
+    // =========================================================================
+    function updateHeaderStatus() {
+      const latestDate = state.rawRows[0]?.Data_Date || '--';
+      document.getElementById('header-data-date').textContent = `資料日期：${latestDate}`;
+
+      const badge = document.getElementById('source-mode-badge');
+      const modeMap = {
+        PAGES: { text: 'GitHub Pages 自動讀取', cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' },
+        API:   { text: 'GitHub API 直連',       cls: 'border-sky-500/40 bg-sky-500/10 text-sky-300' },
+        LOCAL: { text: '本地 CSV 匯入',         cls: 'border-purple-500/40 bg-purple-500/10 text-purple-300' },
+        DEMO:  { text: '展示模擬模式',           cls: 'border-amber-500/40 bg-amber-500/10 text-amber-300' },
+      };
+      const cfg = modeMap[state.sourceMode] || modeMap.PAGES;
+      badge.textContent = cfg.text;
+      badge.className = `inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-medium ${cfg.cls}`;
+    }
+
+    function updateWatchlistBadge() {
+      document.getElementById('watchlist-count-badge').textContent = state.watchlist.size;
+      const btn = document.getElementById('btn-watchlist-only');
+      const star = document.getElementById('watchlist-star-icon');
+      if (state.onlyWatchlist) {
+        btn.className = 'inline-flex items-center gap-1.5 rounded-lg border border-amber-500 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-300 transition';
+        star.textContent = '★';
+      } else {
+        btn.className = 'inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-amber-500/50 hover:text-amber-300';
+        star.textContent = '☆';
+      }
+    }
+
+    function renderTabUI() {
+      // 主分頁樣式
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = active
+          ? 'main-tab rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition sm:text-sm'
+          : 'main-tab rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-400 transition hover:bg-slate-800 hover:text-slate-200 sm:text-sm';
+      });
+
+      // 子分頁顯示控制
+      const subWrap = document.getElementById('subtab-container');
+      const isCompare = state.activeTab === 'TW_COMPARE';
+      subWrap.classList.toggle('hidden', isCompare);
+      subWrap.classList.toggle('flex', !isCompare);
+
+      document.querySelectorAll('.sub-tab').forEach(btn => {
+        const active = btn.dataset.subtab === state.activeSubTab;
+        btn.className = active
+          ? 'sub-tab rounded-lg bg-slate-700 px-3 py-1.5 text-xs font-semibold text-white transition'
+          : 'sub-tab rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-400 transition hover:bg-slate-800 hover:text-slate-200';
+      });
+
+      // Tab 1 專屬區塊切換
+      document.getElementById('kpi-section').classList.toggle('hidden', !isCompare);
+      document.getElementById('spotlight-section').classList.toggle('hidden', !isCompare);
+      document.getElementById('view-mode-group').classList.toggle('hidden', !isCompare);
+      document.getElementById('filter-consensus-wrap').classList.toggle('hidden', !isCompare);
+
+      // View mode 按鈕樣式
+      document.querySelectorAll('.view-mode-btn').forEach(btn => {
+        const active = btn.dataset.view === state.viewMode;
+        btn.className = active
+          ? 'view-mode-btn rounded-md bg-slate-700 px-2.5 py-1.5 font-semibold text-white transition'
+          : 'view-mode-btn rounded-md px-2.5 py-1.5 font-medium text-slate-400 transition hover:text-slate-200';
+      });
+    }
+
+    function renderKPIsAndSpotlight() {
+      const rows = state.rawRows;
+      if (!rows.length) return;
+
+      const latestDate = rows[0].Data_Date || '--';
+      const consensusCount = rows.filter(r => {
+        const avgP = (r.Prob_Mix_GLM + r.Prob_Mix_RF + r.Prob_Mix_XGB + r.Prob_Pure_GLM + r.Prob_Pure_RF + r.Prob_Pure_XGB) / 6;
+        return Number(r.Avg_Rank_6) <= 30 || avgP >= 0.55;
+      }).length;
+
+      const sortedByRank = [...rows].sort((a, b) => a.Avg_Rank_6 - b.Avg_Rank_6);
+      const top1 = sortedByRank[0];
+
+      document.getElementById('kpi-date').textContent = latestDate;
+      document.getElementById('kpi-count').textContent = `${rows.length.toLocaleString()} 檔`;
+      document.getElementById('kpi-consensus').textContent = `${consensusCount} 檔`;
+      document.getElementById('kpi-top1-ticker').textContent = top1.Ticker;
+      document.getElementById('kpi-top1-price').textContent = `$${Number(top1.Close).toFixed(2)}`;
+      document.getElementById('kpi-top1-meta').textContent = `6 模型平均名次 #${top1.Avg_Rank_6}｜量 ${Number(top1.Volume_Lot).toLocaleString()} 張`;
+
+      // 渲染 Top 5 共識焦點卡
+      const grid = document.getElementById('spotlight-grid');
+      const top5 = sortedByRank.slice(0, 5);
+      grid.innerHTML = top5.map((r, idx) => {
+        const avgPure = ((r.Prob_Pure_GLM + r.Prob_Pure_RF + r.Prob_Pure_XGB) / 3) * 100;
+        const avgMix  = ((r.Prob_Mix_GLM  + r.Prob_Mix_RF  + r.Prob_Mix_XGB)  / 3) * 100;
+        const isStar = state.watchlist.has(r.Ticker);
+        return `
+          <div onclick="openStockModal('${r.Ticker}')" class="group cursor-pointer rounded-xl border border-slate-800 bg-[#111827] p-3.5 transition hover:border-rose-500/50 hover:bg-slate-900">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex h-5 w-5 items-center justify-center rounded-md ${idx === 0 ? 'bg-rose-500 text-white' : 'bg-slate-800 text-slate-300'} text-[11px] font-bold tabular-nums">${idx + 1}</span>
+              <span class="text-[11px] font-medium text-rose-400 tabular-nums">均名次 ${r.Avg_Rank_6}</span>
+            </div>
+            <div class="mt-2 flex items-baseline justify-between">
+              <span class="text-base font-bold text-white group-hover:text-rose-300 tabular-nums">${isStar ? '★ ' : ''}${r.Ticker}</span>
+              <span class="text-xs font-semibold text-slate-300 tabular-nums">$${Number(r.Close).toFixed(2)}</span>
+            </div>
+            <div class="mt-2.5 space-y-1.5">
+              <div>
+                <div class="flex justify-between text-[10px] text-slate-400 tabular-nums">
+                  <span>純台股均機率</span><span class="text-rose-300 font-semibold">${avgPure.toFixed(1)}%</span>
+                </div>
+                <div class="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                  <div class="h-full rounded-full bg-rose-500" style="width:${Math.min(100, avgPure)}%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-slate-400 tabular-nums">
+                  <span>混美股均機率</span><span class="text-amber-300 font-semibold">${avgMix.toFixed(1)}%</span>
+                </div>
+                <div class="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                  <div class="h-full rounded-full bg-amber-500" style="width:${Math.min(100, avgMix)}%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 機率與名次顏色標籤（台股紅多綠空慣例）
+    function probBadgeClass(prob) {
+      const p = Number(prob);
+      if (p >= 0.60) return 'bg-rose-500/20 text-rose-300 border border-rose-500/40';
+      if (p >= 0.55) return 'bg-rose-500/10 text-rose-300 border border-rose-500/20';
+      if (p >= 0.50) return 'bg-amber-500/15 text-amber-300 border border-amber-500/30';
+      return 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20';
+    }
+
+    function rankTextClass(rank) {
+      const r = Number(rank);
+      if (r <= 10) return 'text-rose-400 font-bold';
+      if (r <= 30) return 'text-amber-300 font-semibold';
+      return 'text-slate-300';
+    }
+
+    function renderSortArrow(key) {
+      if (state.sortKey !== key) return '<span class="ml-1 text-slate-600">⇅</span>';
+      return state.sortDir === 'asc'
+        ? '<span class="ml-1 text-rose-400">▲</span>'
+        : '<span class="ml-1 text-rose-400">▼</span>';
+    }
+
+    function renderTable() {
+      const thead = document.getElementById('table-head');
+      const tbody = document.getElementById('table-body');
+      const isCompare = state.activeTab === 'TW_COMPARE';
+      const isUS = state.activeTab === 'US_MIXED';
+
+      // 1. 生成表頭
+      if (isCompare) {
+        thead.innerHTML = `
+          <tr>
+            <th class="w-10 px-3 py-3 text-center">★</th>
+            <th data-sort="Avg_Rank_6" class="sortable cursor-pointer px-3 py-3 hover:text-white">均名次${renderSortArrow('Avg_Rank_6')}</th>
+            <th data-sort="Ticker" class="sortable cursor-pointer px-3 py-3 hover:text-white">代碼${renderSortArrow('Ticker')}</th>
+            <th data-sort="Close" class="sortable cursor-pointer px-3 py-3 text-right hover:text-white">收盤價${renderSortArrow('Close')}</th>
+            <th data-sort="Volume_Lot" class="sortable cursor-pointer px-3 py-3 text-right hover:text-white">量(張)${renderSortArrow('Volume_Lot')}</th>
+            <th data-sort="Prob_Pure_GLM" class="sortable cursor-pointer px-3 py-3 text-center hover:text-white">純台 GLM${renderSortArrow('Prob_Pure_GLM')}</th>
+            <th data-sort="Prob_Pure_RF" class="sortable cursor-pointer px-3 py-3 text-center hover:text-white">純台 RF${renderSortArrow('Prob_Pure_RF')}</th>
+            <th data-sort="Prob_Pure_XGB" class="sortable cursor-pointer px-3 py-3 text-center hover:text-white">純台 XGB${renderSortArrow('Prob_Pure_XGB')}</th>
+            <th data-sort="Prob_Mix_GLM" class="sortable cursor-pointer px-3 py-3 text-center hover:text-white">混美 GLM${renderSortArrow('Prob_Mix_GLM')}</th>
+            <th data-sort="Prob_Mix_RF" class="sortable cursor-pointer px-3 py-3 text-center hover:text-white">混美 RF${renderSortArrow('Prob_Mix_RF')}</th>
+            <th data-sort="Prob_Mix_XGB" class="sortable cursor-pointer px-3 py-3 text-center hover:text-white">混美 XGB${renderSortArrow('Prob_Mix_XGB')}</th>
+          </tr>
+        `;
+      } else {
+        const probCol = PROB_COL_MAP[state.activeTab][state.activeSubTab];
+        const volCol  = isUS ? 'Volume_Shares' : 'Volume_Lot';
+        const volText = isUS ? '成交量(股)' : '成交量(張)';
+        thead.innerHTML = `
+          <tr>
+            <th class="w-10 px-3 py-3 text-center">★</th>
+            <th data-sort="Rank" class="sortable cursor-pointer px-3 py-3 hover:text-white">名次${renderSortArrow('Rank')}</th>
+            <th data-sort="Ticker" class="sortable cursor-pointer px-3 py-3 hover:text-white">代碼${renderSortArrow('Ticker')}</th>
+            <th data-sort="Data_Date" class="sortable cursor-pointer px-3 py-3 hover:text-white">資料日期${renderSortArrow('Data_Date')}</th>
+            <th data-sort="Close" class="sortable cursor-pointer px-3 py-3 text-right hover:text-white">收盤價${renderSortArrow('Close')}</th>
+            <th data-sort="${volCol}" class="sortable cursor-pointer px-3 py-3 text-right hover:text-white">${volText}${renderSortArrow(volCol)}</th>
+            <th data-sort="${probCol}" class="sortable cursor-pointer px-3 py-3 text-right hover:text-white">預測上漲機率${renderSortArrow(probCol)}</th>
+          </tr>
+        `;
+      }
+
+      // 綁定排序點擊事件
+      thead.querySelectorAll('.sortable').forEach(th => {
+        th.addEventListener('click', () => {
+          const key = th.dataset.sort;
+          if (state.sortKey === key) {
+            state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+          } else {
+            state.sortKey = key;
+            state.sortDir = key.includes('Rank') || key === 'Ticker' ? 'asc' : 'desc';
+          }
+          applyFiltersAndRender();
+        });
+      });
+
+      // 2. 分頁切片
+      const total = state.filteredRows.length;
+      const isAll = state.pageSize === 'ALL';
+      const size = isAll ? total : Number(state.pageSize);
+      const totalPages = isAll ? 1 : Math.max(1, Math.ceil(total / size));
+      const startIdx = isAll ? 0 : (state.currentPage - 1) * size;
+      const pageRows = isAll ? state.filteredRows : state.filteredRows.slice(startIdx, startIdx + size);
+
+      if (pageRows.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="11" class="px-4 py-12 text-center text-sm text-slate-500">
+              沒有符合目前篩選條件的標的，請嘗試放寬股價、成交量或搜尋條件。
+            </td>
+          </tr>
+        `;
+      } else if (isCompare) {
+        tbody.innerHTML = pageRows.map(r => {
+          const isStar = state.watchlist.has(r.Ticker);
+          const cell = (rankVal, probVal) => {
+            const pct = (Number(probVal) * 100).toFixed(1) + '%';
+            if (state.viewMode === 'RANK') {
+              return `<span class="${rankTextClass(rankVal)}">#${rankVal}</span>`;
+            }
+            if (state.viewMode === 'PROB') {
+              return `<span class="inline-block rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${probBadgeClass(probVal)}">${pct}</span>`;
+            }
+            return `
+              <div class="flex flex-col items-center leading-tight">
+                <span class="text-[11px] ${rankTextClass(rankVal)}">#${rankVal}</span>
+                <span class="mt-0.5 rounded px-1 py-0.5 text-[10px] ${probBadgeClass(probVal)}">${pct}</span>
+              </div>
+            `;
+          };
+
+          return `
+            <tr onclick="openStockModal('${r.Ticker}')" class="cursor-pointer transition hover:bg-slate-800/70">
+              <td class="px-3 py-2.5 text-center" onclick="event.stopPropagation(); toggleWatchlist('${r.Ticker}')">
+                <button type="button" class="text-base transition hover:scale-125 ${isStar ? 'text-amber-400' : 'text-slate-600 hover:text-amber-300'}" title="加入/移除競賽持股">${isStar ? '★' : '☆'}</button>
+              </td>
+              <td class="px-3 py-2.5 font-bold ${rankTextClass(r.Avg_Rank_6)}">${Number(r.Avg_Rank_6).toFixed(1)}</td>
+              <td class="px-3 py-2.5 font-semibold text-white">${r.Ticker}</td>
+              <td class="px-3 py-2.5 text-right text-slate-200">${Number(r.Close).toFixed(2)}</td>
+              <td class="px-3 py-2.5 text-right text-slate-400">${Number(r.Volume_Lot).toLocaleString()}</td>
+              <td class="px-2 py-2 text-center">${cell(r.Rank_Pure_GLM, r.Prob_Pure_GLM)}</td>
+              <td class="px-2 py-2 text-center">${cell(r.Rank_Pure_RF,  r.Prob_Pure_RF)}</td>
+              <td class="px-2 py-2 text-center">${cell(r.Rank_Pure_XGB, r.Prob_Pure_XGB)}</td>
+              <td class="px-2 py-2 text-center">${cell(r.Rank_Mix_GLM,  r.Prob_Mix_GLM)}</td>
+              <td class="px-2 py-2 text-center">${cell(r.Rank_Mix_RF,   r.Prob_Mix_RF)}</td>
+              <td class="px-2 py-2 text-center">${cell(r.Rank_Mix_XGB,  r.Prob_Mix_XGB)}</td>
+            </tr>
+          `;
+        }).join('');
+      } else {
+        const probCol = PROB_COL_MAP[state.activeTab][state.activeSubTab];
+        const volCol  = isUS ? 'Volume_Shares' : 'Volume_Lot';
+        tbody.innerHTML = pageRows.map(r => {
+          const isStar = state.watchlist.has(r.Ticker);
+          const pct = (Number(r[probCol]) * 100).toFixed(2) + '%';
+          return `
+            <tr onclick="openStockModal('${r.Ticker}')" class="cursor-pointer transition hover:bg-slate-800/70">
+              <td class="px-3 py-2.5 text-center" onclick="event.stopPropagation(); toggleWatchlist('${r.Ticker}')">
+                <button type="button" class="text-base transition hover:scale-125 ${isStar ? 'text-amber-400' : 'text-slate-600 hover:text-amber-300'}">${isStar ? '★' : '☆'}</button>
+              </td>
+              <td class="px-3 py-2.5 ${rankTextClass(r.Rank)}">#${r.Rank}</td>
+              <td class="px-3 py-2.5 font-semibold text-white">${r.Ticker}</td>
+              <td class="px-3 py-2.5 text-slate-400">${r.Data_Date}</td>
+              <td class="px-3 py-2.5 text-right text-slate-200">${Number(r.Close).toFixed(2)}</td>
+              <td class="px-3 py-2.5 text-right text-slate-400">${Number(r[volCol]).toLocaleString()}</td>
+              <td class="px-3 py-2.5 text-right">
+                <span class="inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${probBadgeClass(r[probCol])}">${pct}</span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // 3. 更新分頁資訊
+      const showStart = total === 0 ? 0 : startIdx + 1;
+      const showEnd = Math.min(total, startIdx + pageRows.length);
+      document.getElementById('table-summary').textContent = `顯示第 ${showStart} - ${showEnd} 筆，共 ${total} 筆`;
+      document.getElementById('page-indicator').textContent = `${state.currentPage} / ${totalPages}`;
+      document.getElementById('btn-prev-page').disabled = state.currentPage <= 1;
+      document.getElementById('btn-next-page').disabled = state.currentPage >= totalPages;
+    }
+
+    // =========================================================================
+    // 8. 個股深度透視 Modal
+    // =========================================================================
+    window.openStockModal = function(ticker) {
+      // 優先從 TW_COMPARE 快取找完整 6 模型資料
+      const compareRows = state.cache[CSV_PATHS.TW_COMPARE]?.rows || DEMO_DATA[CSV_PATHS.TW_COMPARE] || [];
+      const fullRow = compareRows.find(r => r.Ticker === ticker);
+      const currentRow = state.rawRows.find(r => r.Ticker === ticker);
+      const row = fullRow || currentRow;
+      if (!row) return;
+
+      const isTW = /\.(TW|TWO)$/i.test(ticker);
+      const isCompareFull = Boolean(row.Prob_Pure_GLM !== undefined && row.Prob_Mix_GLM !== undefined);
+
+      document.getElementById('modal-ticker').textContent = ticker;
+      document.getElementById('modal-market-badge').textContent = isTW ? '台股' : '美股';
+      document.getElementById('modal-subtitle').textContent = `最新資料日期：${row.Data_Date || '--'}`;
+      document.getElementById('modal-close').textContent = `$${Number(row.Close).toFixed(2)}`;
+
+      const volLabel = document.getElementById('modal-vol-label');
+      const volVal = document.getElementById('modal-vol');
+      if (isTW) {
+        volLabel.textContent = '成交量 (張)';
+        volVal.textContent = Number(row.Volume_Lot || 0).toLocaleString();
+      } else {
+        volLabel.textContent = '成交量 (股)';
+        volVal.textContent = Number(row.Volume_Shares || 0).toLocaleString();
+      }
+
+      const rankLabel = document.getElementById('modal-rank-label');
+      const rankVal = document.getElementById('modal-rank');
+      if (isCompareFull) {
+        rankLabel.textContent = '6 模型平均名次';
+        rankVal.textContent = `#${row.Avg_Rank_6}`;
+      } else {
+        rankLabel.textContent = '目前模型名次';
+        rankVal.textContent = `#${row.Rank || '--'}`;
+      }
+
+      // 星號按鈕
+      const starBtn = document.getElementById('modal-star-btn');
+      const syncStar = () => {
+        const starred = state.watchlist.has(ticker);
+        starBtn.textContent = starred ? '★ 已追蹤持股' : '☆ 加入持股';
+      };
+      syncStar();
+      starBtn.onclick = () => {
+        toggleWatchlist(ticker);
+        syncStar();
+      };
+
+      // 水平長條圖
+      const barsEl = document.getElementById('modal-bars-container');
+      const divBox = document.getElementById('modal-divergence-box');
+
+      if (isCompareFull) {
+        const items = [
+          { label: '純台股 GLM', prob: row.Prob_Pure_GLM, rank: row.Rank_Pure_GLM, color: 'bg-rose-500' },
+          { label: '純台股 RF',  prob: row.Prob_Pure_RF,  rank: row.Rank_Pure_RF,  color: 'bg-rose-500' },
+          { label: '純台股 XGB', prob: row.Prob_Pure_XGB, rank: row.Rank_Pure_XGB, color: 'bg-rose-500' },
+          { label: '混美股 GLM', prob: row.Prob_Mix_GLM,  rank: row.Rank_Mix_GLM,  color: 'bg-amber-500' },
+          { label: '混美股 RF',  prob: row.Prob_Mix_RF,   rank: row.Rank_Mix_RF,   color: 'bg-amber-500' },
+          { label: '混美股 XGB', prob: row.Prob_Mix_XGB,  rank: row.Rank_Mix_XGB,  color: 'bg-amber-500' },
+        ];
+
+        barsEl.innerHTML = items.map(it => {
+          const pct = (Number(it.prob) * 100).toFixed(1);
+          return `
+            <div>
+              <div class="mb-1 flex items-center justify-between text-xs tabular-nums">
+                <span class="font-medium text-slate-200">${it.label}</span>
+                <span><span class="mr-2 text-slate-400">名次 #${it.rank}</span><strong class="${Number(it.prob) >= 0.5 ? 'text-rose-300' : 'text-emerald-300'}">${pct}%</strong></span>
+              </div>
+              <div class="relative h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
+                <div class="absolute bottom-0 top-0 left-1/2 z-10 w-px border-l border-dashed border-slate-400/70"></div>
+                <div class="h-full rounded-full ${it.color} transition-all duration-300" style="width:${Math.min(100, Number(pct))}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // 純台股 vs 混美股分歧診斷
+        const avgPure = ((row.Prob_Pure_GLM + row.Prob_Pure_RF + row.Prob_Pure_XGB) / 3) * 100;
+        const avgMix  = ((row.Prob_Mix_GLM  + row.Prob_Mix_RF  + row.Prob_Mix_XGB)  / 3) * 100;
+        const diff = avgPure - avgMix;
+        const absDiff = Math.abs(diff);
+
+        let verdict = '';
+        if (absDiff < 3.0) {
+          verdict = `<span class="font-semibold text-rose-300">✅ 高度共識：</span>純台股模型平均 (${avgPure.toFixed(1)}%) 與混美股模型平均 (${avgMix.toFixed(1)}%) 看法一致（差距僅 ${absDiff.toFixed(1)}%），代表此標的的量價型態在兩種市場結構下皆具備一致訊號。`;
+        } else if (diff > 0) {
+          verdict = `<span class="font-semibold text-amber-300">⚡ 純台股模型更看好：</span>純台股平均 (${avgPure.toFixed(1)}%) 高於混美股平均 (${avgMix.toFixed(1)}%) 達 ${absDiff.toFixed(1)}%，顯示該股走勢較符合台股本土 10% 漲跌幅與短線慣性。`;
+        } else {
+          verdict = `<span class="font-semibold text-sky-300">🌐 混美股模型更看好：</span>混美股平均 (${avgMix.toFixed(1)}%) 高於純台股平均 (${avgPure.toFixed(1)}%) 達 ${absDiff.toFixed(1)}%，可能帶有較強的國際動能或高波動突破特徵。`;
+        }
+        divBox.innerHTML = verdict;
+        divBox.classList.remove('hidden');
+      } else {
+        const probCol = PROB_COL_MAP[state.activeTab]?.[state.activeSubTab];
+        const probVal = probCol ? Number(row[probCol]) : 0.5;
+        const pct = (probVal * 100).toFixed(2);
+        barsEl.innerHTML = `
+          <div>
+            <div class="mb-1 flex items-center justify-between text-xs tabular-nums">
+              <span class="font-medium text-slate-200">${state.activeTab} · ${state.activeSubTab}</span>
+              <strong class="text-rose-300">${pct}%</strong>
+            </div>
+            <div class="relative h-3 w-full overflow-hidden rounded-full bg-slate-800">
+              <div class="absolute bottom-0 top-0 left-1/2 z-10 w-px border-l border-dashed border-slate-400/70"></div>
+              <div class="h-full rounded-full bg-rose-500" style="width:${Math.min(100, Number(pct))}%"></div>
+            </div>
+          </div>
+        `;
+        divBox.classList.add('hidden');
+      }
+
+      // 外部驗證連結
+      const linksEl = document.getElementById('modal-external-links');
+      if (isTW) {
+        const code = ticker.replace(/\.(TW|TWO)$/i, '');
+        linksEl.innerHTML = `
+          <a href="https://tw.stock.yahoo.com/quote/${ticker}" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-purple-500/40 bg-purple-500/15 px-3 py-1.5 text-xs font-medium text-purple-200 hover:bg-purple-500/25">Yahoo 股市 ↗</a>
+          <a href="https://www.wantgoo.com/stock/${code}" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/25">玩股網 ↗</a>
+          <a href="https://goodinfo.tw/tw/StockDetail.asp?STOCK_ID=${code}" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-500/25">Goodinfo ↗</a>
+        `;
+      } else {
+        linksEl.innerHTML = `
+          <a href="https://finance.yahoo.com/quote/${ticker}" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-purple-500/40 bg-purple-500/15 px-3 py-1.5 text-xs font-medium text-purple-200 hover:bg-purple-500/25">Yahoo Finance ↗</a>
+        `;
+      }
+
+      const modal = document.getElementById('stock-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.toggleWatchlist = function(ticker) {
+      if (state.watchlist.has(ticker)) {
+        state.watchlist.delete(ticker);
+        showToast(`已將 ${ticker} 移出競賽持股追蹤`);
+      } else {
+        state.watchlist.add(ticker);
+        showToast(`已將 ${ticker} 加入 ★ 競賽持股追蹤`);
+      }
+      saveWatchlist();
+      applyFiltersAndRender();
+    };
+
+    // =========================================================================
+    // 9. 匯出目前篩選結果為 CSV
+    // =========================================================================
+    function exportFilteredCSV() {
+      if (!state.filteredRows.length) {
+        showToast('目前沒有可匯出的資料');
+        return;
+      }
+      const headers = Object.keys(state.filteredRows[0]);
+      const lines = [headers.join(',')];
+      state.filteredRows.forEach(r => {
+        lines.push(headers.map(h => {
+          const v = r[h] ?? '';
+          return String(v).includes(',') ? `"${String(v).replace(/"/g, '""')}"` : v;
+        }).join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const dateStr = state.rawRows[0]?.Data_Date || new Date().toISOString().slice(0, 10);
+      a.download = `filtered_${state.activeTab}_${dateStr}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`已下載 ${state.filteredRows.length} 筆篩選結果 CSV`);
+    }
+
+    // =========================================================================
+    // 10. Toast 通知
+    // =========================================================================
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'rounded-xl border border-slate-700 bg-slate-900/95 px-4 py-2.5 text-xs font-medium text-slate-100 shadow-xl backdrop-blur-md transition-opacity duration-300';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 2600);
+    }
+
+    // =========================================================================
+    // 11. 事件綁定與初始化
+    // =========================================================================
+    function initEvents() {
+      // 主分頁切換
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          loadActiveDataset();
+        });
+      });
+
+      // 子分頁切換
+      document.querySelectorAll('.sub-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeSubTab = btn.dataset.subtab;
+          loadActiveDataset();
+        });
+      });
+
+      // 顯示模式切換
+      document.querySelectorAll('.view-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.viewMode = btn.dataset.view;
+          applyFiltersAndRender();
+        });
+      });
+
+      // 搜尋與篩選
+      document.getElementById('search-input').addEventListener('input', e => {
+        state.searchQuery = e.target.value;
+        state.currentPage = 1;
+        applyFiltersAndRender();
+      });
+      document.getElementById('filter-max-price').addEventListener('change', e => {
+        state.maxPrice = e.target.value;
+        state.currentPage = 1;
+        applyFiltersAndRender();
+      });
+      document.getElementById('filter-min-vol').addEventListener('change', e => {
+        state.minVol = e.target.value;
+        state.currentPage = 1;
+        applyFiltersAndRender();
+      });
+      document.getElementById('filter-consensus').addEventListener('change', e => {
+        state.consensusFilter = e.target.value;
+        state.currentPage = 1;
+        applyFiltersAndRender();
+      });
+      document.getElementById('page-size-select').addEventListener('change', e => {
+        state.pageSize = e.target.value === 'ALL' ? 'ALL' : Number(e.target.value);
+        state.currentPage = 1;
+        applyFiltersAndRender();
+      });
+
+      // 只看我的持股
+      document.getElementById('btn-watchlist-only').addEventListener('click', () => {
+        state.onlyWatchlist = !state.onlyWatchlist;
+        state.currentPage = 1;
+        updateWatchlistBadge();
+        applyFiltersAndRender();
+      });
+
+      // 分頁按鈕
+      document.getElementById('btn-prev-page').addEventListener('click', () => {
+        if (state.currentPage > 1) { state.currentPage--; renderTable(); }
+      });
+      document.getElementById('btn-next-page').addEventListener('click', () => {
+        state.currentPage++;
+        renderTable();
+      });
+
+      // 匯出與重新整理
+      document.getElementById('btn-export-csv').addEventListener('click', exportFilteredCSV);
+      document.getElementById('btn-refresh').addEventListener('click', () => {
+        state.cache = {};
+        loadActiveDataset(true);
+        showToast('正在重新抓取最新盤後 CSV...');
+      });
+
+      // 關閉 Demo 橫幅
+      document.getElementById('btn-dismiss-demo').addEventListener('click', () => {
+        state.demoDismissed = true;
+        document.getElementById('demo-banner').classList.add('hidden');
+      });
+
+      // 關閉個股 Modal
+      const stockModal = document.getElementById('stock-modal');
+      document.getElementById('btn-close-stock-modal').addEventListener('click', () => {
+        stockModal.classList.add('hidden');
+        stockModal.classList.remove('flex');
+      });
+      stockModal.addEventListener('click', e => {
+        if (e.target === stockModal) {
+          stockModal.classList.add('hidden');
+          stockModal.classList.remove('flex');
+        }
+      });
+
+      // 設定 Modal 控制
+      const settingsModal = document.getElementById('settings-modal');
+      const switchSettingsPane = (mode) => {
+        document.querySelectorAll('.settings-mode-tab').forEach(t => {
+          const active = t.dataset.smode === mode;
+          t.className = active
+            ? 'settings-mode-tab rounded-lg bg-slate-700 py-2 font-semibold text-white transition'
+            : 'settings-mode-tab rounded-lg py-2 font-semibold text-slate-400 transition hover:text-slate-200';
+        });
+        document.querySelectorAll('.settings-pane').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`settings-pane-${mode}`).classList.remove('hidden');
+      };
+
+      document.getElementById('btn-open-settings').addEventListener('click', () => {
+        document.getElementById('api-owner').value  = state.apiConfig.owner || 'william911530-cmyk';
+        document.getElementById('api-repo').value   = state.apiConfig.repo || '';
+        document.getElementById('api-branch').value = state.apiConfig.branch || 'main';
+        document.getElementById('api-token').value  = state.apiConfig.token || '';
+        switchSettingsPane(state.apiConfig.enabled ? 'API' : 'PAGES');
+        settingsModal.classList.remove('hidden');
+        settingsModal.classList.add('flex');
+      });
+
+      document.getElementById('btn-close-settings').addEventListener('click', () => {
+        settingsModal.classList.add('hidden');
+        settingsModal.classList.remove('flex');
+      });
+      settingsModal.addEventListener('click', e => {
+        if (e.target === settingsModal) {
+          settingsModal.classList.add('hidden');
+          settingsModal.classList.remove('flex');
+        }
+      });
+
+      document.querySelectorAll('.settings-mode-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchSettingsPane(btn.dataset.smode));
+      });
+
+      // 套用 GitHub Pages 模式
+      document.getElementById('btn-apply-pages').addEventListener('click', () => {
+        saveApiConfig({ ...state.apiConfig, enabled: false });
+        state.cache = {};
+        settingsModal.classList.add('hidden');
+        settingsModal.classList.remove('flex');
+        loadActiveDataset(true);
+        showToast('已切換為 GitHub Pages 同倉庫自動模式');
+      });
+
+      // 儲存並套用 GitHub API 模式
+      document.getElementById('btn-save-api').addEventListener('click', () => {
+        const owner  = document.getElementById('api-owner').value.trim();
+        const repo   = document.getElementById('api-repo').value.trim();
+        const branch = document.getElementById('api-branch').value.trim() || 'main';
+        const token  = document.getElementById('api-token').value.trim();
+        if (!owner || !repo) {
+          showToast('請至少填寫 GitHub 帳號與倉庫名稱');
+          return;
+        }
+        saveApiConfig({ enabled: true, owner, repo, branch, token });
+        state.cache = {};
+        settingsModal.classList.add('hidden');
+        settingsModal.classList.remove('flex');
+        loadActiveDataset(true);
+        showToast('已儲存 GitHub API 設定並開始讀取');
+      });
+
+      document.getElementById('btn-clear-api').addEventListener('click', () => {
+        saveApiConfig({ enabled: false, owner: 'william911530-cmyk', repo: '', branch: 'main', token: '' });
+        document.getElementById('api-repo').value = '';
+        document.getElementById('api-token').value = '';
+        showToast('已清除 API 設定');
+      });
+
+      // 本地 CSV 上傳與拖曳
+      const handleLocalFile = (file) => {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const rows = parseCSV(ev.target.result);
+          if (!rows.length) {
+            showToast('無法解析該 CSV 檔案，請確認格式');
+            return;
+          }
+          // 自動判斷是否為 6 模型總表
+          if (rows[0].Avg_Rank_6 !== undefined) {
+            state.activeTab = 'TW_COMPARE';
+          }
+          state.rawRows = rows;
+          state.sourceMode = 'LOCAL';
+          document.getElementById('demo-banner').classList.add('hidden');
+          settingsModal.classList.add('hidden');
+          settingsModal.classList.remove('flex');
+          updateHeaderStatus();
+          resetDefaultSort();
+          populateVolumeFilterOptions();
+          applyFiltersAndRender();
+          showToast(`已成功匯入本地 CSV（共 ${rows.length} 筆）`);
+        };
+        reader.readAsText(file, 'utf-8');
+      };
+
+      document.getElementById('local-file-input').addEventListener('change', e => {
+        handleLocalFile(e.target.files[0]);
+      });
+
+      const dropZone = document.getElementById('drop-zone');
+      dropZone.addEventListener('dragover', e => {
+        e.preventDefault();
+        dropZone.classList.add('border-rose-500', 'bg-slate-800/80');
+      });
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('border-rose-500', 'bg-slate-800/80');
+      });
+      dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropZone.classList.remove('border-rose-500', 'bg-slate-800/80');
+        handleLocalFile(e.dataTransfer.files[0]);
+      });
+    }
+
+    // 啟動應用
+    window.addEventListener('DOMContentLoaded', () => {
+      updateWatchlistBadge();
+      initEvents();
+      loadActiveDataset();
+    });
+  </script>
+</body>
+</html>
