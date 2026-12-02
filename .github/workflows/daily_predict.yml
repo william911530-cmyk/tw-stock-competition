@@ -1,0 +1,37 @@
+name: Daily 6-Model Stock Prediction
+
+on:
+  schedule:
+    # 台灣時間 (UTC+8) 週一至週五 15:00 = UTC 07:00
+    - cron: '0 7 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  predict:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. 讀取倉庫檔案
+        uses: actions/checkout@v4
+
+      - name: 2. 建立 R 雲端環境
+        uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: 3. 安裝預測套件
+        run: |
+          Rscript -e 'install.packages(c("quantmod", "dplyr", "zoo", "randomForest", "xgboost"))'
+
+      - name: 4. 執行 6 模型盤後預測
+        run: Rscript daily_predict.R
+
+      - name: 5. 自動存回最新 6 組名單與總對照表
+        run: |
+          git config --local user.name "github-actions[bot]"
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git add outputs/
+          git diff --staged --quiet || git commit -m "Auto update 6-model predictions $(TZ='Asia/Taipei' date +'%Y-%m-%d')"
+          git push
