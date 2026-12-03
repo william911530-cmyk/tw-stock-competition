@@ -1,3 +1,5 @@
+Sys.setenv(TZ = "Asia/Taipei")
+
 # daily_predict.R：6 組模型嚴格分流（混美股 3 模型 vs 純台股 3 模型）+ 總對照表
 library(quantmod)
 library(dplyr)
@@ -26,7 +28,7 @@ us_rows <- list()
 
 for (tk in tickers) {
   xts_data <- tryCatch({
-    suppressWarnings(getSymbols(tk, src = "yahoo", from = start_date, auto.assign = FALSE))
+    suppressWarnings(getSymbols(tk, src = "yahoo", from = start_date, to = Sys.Date() + 5, auto.assign = FALSE))
   }, error = function(e) NULL)
   
   if (is.null(xts_data) || nrow(xts_data) < 25) next
