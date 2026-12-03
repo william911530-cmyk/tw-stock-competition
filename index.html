@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股 6 模型量化選股儀表板｜即時 SHA 同步終端</title>
+  <title>台股 6 模型量化選股儀表板｜SHA 即時同步終端</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <!-- Google Fonts: Inter, JetBrains Mono & Noto Sans TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -22,9 +22,9 @@
           },
           colors: {
             terminal: {
-              bg: '#0b1120',
+              bg: '#0b0f19',
               card: '#111827',
-              elevated: '#162033',
+              card2: '#131b2e',
               border: '#1e293b',
             }
           }
@@ -35,20 +35,20 @@
 
   <style>
     body {
-      background-color: #0b1120;
+      background-color: #0b0f19;
       color: #f1f5f9;
       font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     }
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
-    /* 暗黑終端捲軸 */
+    /* 深色終端捲軸 */
     ::-webkit-scrollbar {
       width: 8px;
       height: 8px;
     }
     ::-webkit-scrollbar-track {
-      background: #0b1120;
+      background: #0b0f19;
     }
     ::-webkit-scrollbar-thumb {
       background: #334155;
@@ -59,23 +59,23 @@
     }
   </style>
 </head>
-<body class="min-h-screen antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
+<body class="min-h-screen antialiased selection:bg-rose-500/30 selection:text-rose-100">
 
-  <!-- ==================== 頂部標題列 ==================== -->
-  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-[#0b1120]/95 backdrop-blur-md">
+  <!-- ==================== 頂部標題與即時同步控制列 ==================== -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-[#0b0f19]/95 backdrop-blur-md">
     <div class="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
       <div class="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
         <!-- 品牌與標題 -->
         <div class="flex items-center gap-3">
-          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 via-cyan-500 to-blue-600 shadow-lg shadow-cyan-500/20">
-            <svg class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 via-rose-600 to-amber-500 shadow-lg shadow-rose-500/20">
+            <svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
             </svg>
           </div>
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
               <h1 class="text-base font-bold tracking-tight text-white sm:text-lg">台股 6 模型量化選股儀表板</h1>
-              <span id="repo-pill" class="rounded-md border border-slate-700/80 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-cyan-300">william911530-cmyk/tw-stock-competition</span>
+              <span id="repo-pill" class="rounded-md border border-slate-700/80 bg-[#131b2e] px-2 py-0.5 font-mono text-[11px] text-rose-300">william911530-cmyk/tw-stock-competition</span>
             </div>
             <p class="text-xs text-slate-400">GLM · Random Forest · XGBoost｜純台股 vs 混美股每日盤後 SHA 鎖定即時同步</p>
           </div>
@@ -84,13 +84,13 @@
         <!-- 即時同步狀態指示列 -->
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <!-- 連線模式燈號 -->
-          <div id="sync-mode-badge" class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900 px-3 py-1 font-medium text-slate-300">
-            <span id="sync-dot" class="h-2 w-2 rounded-full bg-cyan-400 animate-pulse"></span>
+          <div id="sync-mode-badge" class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-[#111827] px-3 py-1 font-medium text-slate-300">
+            <span id="sync-dot" class="h-2 w-2 rounded-full bg-rose-400 animate-pulse"></span>
             <span id="sync-mode-text">連線中...</span>
           </div>
 
           <!-- Commit SHA + 台北時間 -->
-          <div id="sync-commit-badge" title="最新 GitHub Commit 資訊" class="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/90 px-3 py-1 font-mono text-[11px] text-slate-300 tabular-nums">
+          <div id="sync-commit-badge" title="最新 GitHub Commit 資訊" class="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-[#111827] px-3 py-1 font-mono text-[11px] text-slate-300 tabular-nums">
             <span class="text-slate-500">SHA</span>
             <span id="sync-sha" class="font-semibold text-amber-300">-------</span>
             <span class="text-slate-600">|</span>
@@ -98,42 +98,42 @@
           </div>
 
           <!-- CSV 交易日與檔數 -->
-          <div class="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/90 px-3 py-1 text-[11px] text-slate-300 tabular-nums">
+          <div class="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-[#111827] px-3 py-1 text-[11px] text-slate-300 tabular-nums">
             <span class="text-slate-500">交易日</span>
-            <span id="sync-data-date" class="font-mono font-semibold text-emerald-300">--</span>
+            <span id="sync-data-date" class="font-mono font-semibold text-rose-300">--</span>
             <span class="text-slate-600">·</span>
             <span id="sync-row-count" class="font-mono text-slate-200">0 檔</span>
           </div>
         </div>
       </div>
 
-      <!-- ==================== 頂部即時同步與手動控制列 (5 大核心按鈕) ==================== -->
+      <!-- 5 大手動控制功能按鈕列 -->
       <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-800/80 pt-3">
-        <!-- 按鈕 1: 強制抓取最新數據 -->
-        <button id="btn-force-refresh" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-900/40 transition hover:bg-emerald-500 active:scale-95">
+        <!-- 1. 強制抓取最新數據 -->
+        <button id="btn-force-refresh" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white shadow-sm shadow-rose-900/40 transition hover:bg-rose-500 active:scale-95">
           <svg id="icon-force-refresh" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
           <span>🔄 強制抓取最新數據</span>
         </button>
 
-        <!-- 按鈕 2: 遠端重算 (觸發後端 Action) -->
-        <button id="btn-trigger-action" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-2 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/25 active:scale-95">
+        <!-- 2. 遠端重算 (觸發後端 Action) -->
+        <button id="btn-trigger-action" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25 active:scale-95">
           <span>🚀 遠端重算 (觸發後端 Action)</span>
         </button>
 
-        <!-- 按鈕 3: 手動匯入本機 CSV -->
-        <button id="btn-local-csv" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/90 px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700 active:scale-95">
+        <!-- 3. 手動匯入本機 CSV -->
+        <button id="btn-local-csv" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#131b2e] px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-800 active:scale-95">
           <span>📂 手動匯入本機 CSV</span>
         </button>
         <input id="input-local-csv" type="file" accept=".csv,text/csv" class="hidden" />
 
-        <!-- 按鈕 4: 歷史日期切換 -->
-        <button id="btn-history-modal" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/90 px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700 active:scale-95">
+        <!-- 4. 歷史日期切換 -->
+        <button id="btn-history-modal" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#131b2e] px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-800 active:scale-95">
           <span id="btn-history-label">📅 歷史日期切換 (LATEST)</span>
         </button>
 
-        <!-- 按鈕 5: 連線設定 -->
+        <!-- 5. 連線設定 -->
         <button id="btn-open-settings" type="button" class="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20 active:scale-95">
           <span>⚙️ 連線設定</span>
           <span id="token-status-dot" class="h-2 w-2 rounded-full bg-slate-500" title="Token 狀態"></span>
@@ -143,31 +143,20 @@
   </header>
 
   <!-- ==================== 遠端 Action 輪詢進度橫幅 ==================== -->
-  <div id="action-poll-banner" class="hidden border-b border-cyan-500/40 bg-cyan-950/50">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs text-cyan-100 sm:px-6 lg:px-8">
+  <div id="action-poll-banner" class="hidden border-b border-rose-500/40 bg-rose-950/40">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs text-rose-100 sm:px-6 lg:px-8">
       <div class="flex items-center gap-2.5">
-        <svg id="action-poll-spinner" class="h-4 w-4 animate-spin text-cyan-400" fill="none" viewBox="0 0 24 24">
+        <svg class="h-4 w-4 animate-spin text-rose-400" fill="none" viewBox="0 0 24 24">
           <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
           <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
         </svg>
         <span id="action-poll-text" class="font-medium">正在等待 GitHub Actions 後端重算...</span>
-        <a id="action-poll-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden rounded bg-cyan-500/20 px-2 py-0.5 text-[11px] font-semibold text-cyan-300 underline hover:bg-cyan-500/30">查看執行日誌 ↗</a>
+        <a id="action-poll-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden rounded bg-rose-500/20 px-2 py-0.5 text-[11px] font-semibold text-rose-200 underline hover:bg-rose-500/30">查看執行日誌 ↗</a>
       </div>
       <div class="flex items-center gap-2">
-        <span id="action-poll-countdown" class="font-mono text-[11px] text-cyan-300/80 tabular-nums">15s 後檢查</span>
-        <button id="btn-stop-poll" type="button" class="rounded border border-cyan-500/40 px-2 py-0.5 text-[11px] text-cyan-200 hover:bg-cyan-500/20">停止追蹤</button>
+        <span id="action-poll-countdown" class="font-mono text-[11px] text-rose-300/80 tabular-nums">15s 後檢查</span>
+        <button id="btn-stop-poll" type="button" class="rounded border border-rose-500/40 px-2 py-0.5 text-[11px] text-rose-200 hover:bg-rose-500/20">停止追蹤</button>
       </div>
-    </div>
-  </div>
-
-  <!-- ==================== 示範模式顯性警語 (僅當使用者主動點選示範時顯示) ==================== -->
-  <div id="demo-mode-banner" class="hidden border-b border-amber-500/40 bg-amber-500/15">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs text-amber-200 sm:px-6 lg:px-8">
-      <div class="flex items-center gap-2">
-        <span class="rounded bg-amber-500/30 px-2 py-0.5 font-bold text-amber-100">🧪 示範模擬資料</span>
-        <span>目前顯示的是內建示範數據，<strong>非真實盤後結果</strong>。完成 Token 設定或倉庫同步後，點擊上方「🔄 強制抓取最新數據」即可切回真實盤後資料。</span>
-      </div>
-      <button id="btn-exit-demo" type="button" class="rounded-md bg-amber-500/25 px-2.5 py-1 font-semibold text-amber-100 hover:bg-amber-500/40">重新嘗試連線真實資料</button>
     </div>
   </div>
 
@@ -175,135 +164,150 @@
   <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
 
     <!-- ==================== 嚴格診斷警報區 (連線失敗時顯示，絕不偷塞假資料) ==================== -->
-    <section id="error-diagnostic-panel" class="mb-6 hidden rounded-2xl border border-rose-500/40 bg-rose-950/25 p-5 shadow-xl">
+    <section id="error-diagnostic-panel" class="mb-6 hidden rounded-2xl border border-rose-500/50 bg-rose-950/30 p-5 shadow-xl">
       <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div class="space-y-2">
           <div class="flex items-center gap-2">
-            <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-rose-500/20 text-sm text-rose-300">!</span>
+            <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-rose-500/25 text-sm font-bold text-rose-300">!</span>
             <h2 id="diag-title" class="text-base font-bold text-rose-200">無法自動取得 GitHub 最新數據</h2>
           </div>
           <p id="diag-summary" class="text-xs leading-relaxed text-slate-200 sm:text-sm"></p>
-          <div id="diag-details" class="rounded-xl border border-slate-800 bg-[#0b1120]/90 p-3 font-mono text-[11px] text-slate-300 space-y-1"></div>
+          <div id="diag-details" class="space-y-1 rounded-xl border border-slate-800 bg-[#0b0f19]/90 p-3 font-mono text-[11px] text-slate-300"></div>
         </div>
         <div class="flex shrink-0 flex-wrap gap-2 md:flex-col">
-          <button id="btn-diag-token" type="button" class="rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-400">🔑 開啟 Token 連線設定</button>
+          <button id="btn-diag-token" type="button" class="rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-400">🔑 開啟連線設定 (填入 Token)</button>
           <button id="btn-diag-local" type="button" class="rounded-lg border border-slate-600 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-100 transition hover:bg-slate-700">📂 手動匯入本機 CSV</button>
-          <button id="btn-diag-demo" type="button" class="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-300 transition hover:border-amber-500/50 hover:text-amber-200">🧪 預覽示範資料 (Demo)</button>
         </div>
       </div>
     </section>
 
-    <!-- ==================== 10 大資料集導覽列 (4 大分組 + 子模型選擇) ==================== -->
+    <!-- ==================== 圓角膠囊 4 大分頁列 + 子模型切換 ==================== -->
     <section class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <!-- 主分組 Tabs -->
-      <div class="flex flex-wrap gap-1.5 rounded-xl border border-slate-800 bg-[#111827] p-1.5" role="tablist">
-        <button data-group="TW_COMPARE" class="group-tab rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm">
-          🏆 台股 6 模型總對照表
+      <!-- 圓角膠囊分頁列 (選中為鮮明玫紅) -->
+      <div class="inline-flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-800/90 bg-[#111827] p-1.5 shadow-sm" role="tablist">
+        <button data-group="TW_COMPARE" class="group-tab rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm">
+          🏆 台股 6 模型總對照
         </button>
-        <button data-group="TW_PURE" class="group-tab rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm">
-          🇹🇼 純台股訓練 (3)
+        <button data-group="TW_PURE" class="group-tab rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm">
+          TW 純台股 3 模型
         </button>
-        <button data-group="TW_MIXED" class="group-tab rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm">
-          🌐 混美股訓練 (3)
+        <button data-group="TW_MIXED" class="group-tab rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm">
+          🌐 混美股 3 模型
         </button>
-        <button data-group="US_MIXED" class="group-tab rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm">
-          🇺🇸 美股觀察 (3)
+        <button data-group="US_MIXED" class="group-tab rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm">
+          US 美股觀察
         </button>
       </div>
 
-      <!-- 子演算法切換 (GLM / RF / XGB，僅在 Group 2~4 顯示) -->
-      <div id="submodel-bar" class="hidden items-center gap-1.5 rounded-xl border border-slate-800 bg-[#111827] p-1.5">
+      <!-- 子演算法切換 (GLM / RF / XGB，僅在單模型分頁顯示) -->
+      <div id="submodel-bar" class="hidden items-center gap-1.5 rounded-2xl border border-slate-800/90 bg-[#111827] p-1.5">
         <span class="px-2 text-xs text-slate-400">演算法：</span>
-        <button data-model="GLM" class="model-tab rounded-lg px-3 py-1.5 text-xs font-semibold transition">GLM</button>
-        <button data-model="RF" class="model-tab rounded-lg px-3 py-1.5 text-xs font-semibold transition">Random Forest</button>
-        <button data-model="XGB" class="model-tab rounded-lg px-3 py-1.5 text-xs font-semibold transition">XGBoost</button>
+        <button data-model="GLM" class="model-tab rounded-xl px-3 py-1.5 text-xs font-semibold transition">GLM</button>
+        <button data-model="RF" class="model-tab rounded-xl px-3 py-1.5 text-xs font-semibold transition">Random Forest</button>
+        <button data-model="XGB" class="model-tab rounded-xl px-3 py-1.5 text-xs font-semibold transition">XGBoost</button>
       </div>
     </section>
 
-    <!-- ==================== 4 大 KPI 摘要卡片 ==================== -->
-    <section class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-      <!-- KPI 1: 掃描標的總數 -->
-      <div class="rounded-xl border border-slate-800 bg-[#111827] p-4 shadow-sm">
-        <p class="text-xs font-medium text-slate-400">掃描標的總數</p>
-        <p id="kpi-total-count" class="mt-1.5 font-mono text-2xl font-bold text-white tabular-nums">--</p>
-        <p id="kpi-total-sub" class="mt-1 text-[11px] text-slate-500">全市場排序 1 ~ N 名</p>
+    <!-- ==================== 4 張橫排 KPI 卡片 (還原舊版高質感排序與配色) ==================== -->
+    <section class="mb-6 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <!-- 卡片 1: 最新資料日期 -->
+      <div class="rounded-2xl border border-slate-800/90 bg-[#111827] p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-400">最新資料日期</p>
+        <p id="kpi-data-date" class="mt-2 font-mono text-2xl font-bold tracking-tight text-white tabular-nums">--</p>
+        <p id="kpi-date-sub" class="mt-1.5 text-[11px] text-slate-500">每日 15:00 CST 自動更新</p>
       </div>
 
-      <!-- KPI 2: 最高共識 / 榜首標的 -->
-      <div id="kpi-top1-card" class="cursor-pointer rounded-xl border border-amber-500/35 bg-gradient-to-br from-[#111827] to-amber-950/20 p-4 shadow-sm transition hover:border-amber-400/60">
-        <p id="kpi-top1-label" class="text-xs font-medium text-amber-300">最高共識 / 榜首標的</p>
-        <div class="mt-1.5 flex items-baseline gap-2">
-          <span id="kpi-top1-ticker" class="font-mono text-2xl font-bold text-white tabular-nums">--</span>
-          <span id="kpi-top1-price" class="font-mono text-sm font-semibold text-amber-300 tabular-nums">--</span>
+      <!-- 卡片 2: 掃描活躍標的家數 -->
+      <div class="rounded-2xl border border-slate-800/90 bg-[#111827] p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-400">掃描活躍標的家數</p>
+        <p id="kpi-total-count" class="mt-2 font-mono text-2xl font-bold tracking-tight text-white tabular-nums">-- 檔</p>
+        <p id="kpi-total-sub" class="mt-1.5 text-[11px] text-slate-500">近 20 日均量 &gt; 500 張</p>
+      </div>
+
+      <!-- 卡片 3: 高共識強勢股數 -->
+      <div class="rounded-2xl border border-slate-800/90 bg-[#111827] p-4 shadow-sm">
+        <p id="kpi-strong-label" class="text-xs font-medium text-slate-400">高共識強勢股數</p>
+        <p id="kpi-strong-count" class="mt-2 font-mono text-2xl font-bold tracking-tight text-rose-500 tabular-nums">-- 檔</p>
+        <p id="kpi-strong-sub" class="mt-1.5 text-[11px] text-slate-500">6 模型平均名次 ≤ 30 或均機率 ≥ 55%</p>
+      </div>
+
+      <!-- 卡片 4: 今日 #1 共識首選 (玫紅細邊框 + 微光漸層) -->
+      <div id="kpi-top1-card" class="cursor-pointer rounded-2xl border border-rose-500/45 bg-gradient-to-br from-[#131b2e] via-[#1a1325] to-rose-950/35 p-4 shadow-md shadow-rose-950/20 transition hover:border-rose-400/80">
+        <p id="kpi-top1-label" class="text-xs font-semibold text-rose-400">今日 #1 共識首選</p>
+        <div class="mt-2 flex items-baseline gap-2.5">
+          <span id="kpi-top1-ticker" class="font-mono text-2xl font-bold tracking-tight text-white tabular-nums">--</span>
+          <span id="kpi-top1-price" class="font-mono text-base font-bold text-rose-400 tabular-nums">--</span>
         </div>
-        <p id="kpi-top1-meta" class="mt-1 text-[11px] text-slate-400 tabular-nums">點擊查看詳情</p>
-      </div>
-
-      <!-- KPI 3: 強共識標的數 / 機率 > 60% 檔數 -->
-      <div class="rounded-xl border border-slate-800 bg-[#111827] p-4 shadow-sm">
-        <p id="kpi-strong-label" class="text-xs font-medium text-slate-400">強共識標的數</p>
-        <p id="kpi-strong-count" class="mt-1.5 font-mono text-2xl font-bold text-emerald-400 tabular-nums">--</p>
-        <p id="kpi-strong-sub" class="mt-1 text-[11px] text-slate-500">6 模型皆進前 50 名</p>
-      </div>
-
-      <!-- KPI 4: 資料交易日 -->
-      <div class="rounded-xl border border-slate-800 bg-[#111827] p-4 shadow-sm">
-        <p class="text-xs font-medium text-slate-400">資料交易日 (Data_Date)</p>
-        <p id="kpi-data-date" class="mt-1.5 font-mono text-2xl font-bold text-cyan-300 tabular-nums">--</p>
-        <p id="kpi-file-sub" class="mt-1 truncate font-mono text-[11px] text-slate-500">LATEST</p>
+        <p id="kpi-top1-meta" class="mt-1.5 truncate text-[11px] text-slate-400 tabular-nums">點擊開啟 6 模型深度透視</p>
       </div>
     </section>
 
-    <!-- ==================== 互動篩選與檢視工具列 ==================== -->
-    <section class="mb-4 rounded-xl border border-slate-800 bg-[#111827] p-4 shadow-sm">
+    <!-- ==================== Top 5 高共識焦點股專區 (核心美編亮點) ==================== -->
+    <section id="top5-section" class="mb-6">
+      <div class="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-2">
+          <span class="h-2.5 w-2.5 rounded-full bg-rose-500 shadow-sm shadow-rose-500/60"></span>
+          <h2 id="top5-title" class="text-sm font-bold text-slate-100">Top 5 高共識焦點股 <span class="font-normal text-slate-400">(點擊卡片可開啟 6 模型深度透視)</span></h2>
+        </div>
+        <div id="top5-legend" class="text-[11px] text-slate-400">
+          <span class="text-rose-400">紅條：純台股均機率</span>
+          <span class="mx-1.5 text-slate-600">|</span>
+          <span class="text-amber-400">琥珀條：混美股均機率</span>
+        </div>
+      </div>
+
+      <!-- 5 欄等寬響應式卡片網格 -->
+      <div id="top5-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <!-- JS 動態渲染 Top 5 焦點股卡片 -->
+      </div>
+    </section>
+
+    <!-- ==================== 雙列篩選與功能工具列 ==================== -->
+    <section class="mb-4 rounded-2xl border border-slate-800/90 bg-[#111827] p-4 shadow-sm">
       <div class="flex flex-col gap-3">
-        <!-- 第一排：搜尋、快速開關、檢視模式、下載 -->
+        <!-- 第一列：搜尋框、只看我的持股 | 檢視切換膠囊、下載篩選 CSV -->
         <div class="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-          <div class="flex flex-1 flex-wrap items-center gap-2">
-            <!-- 代碼搜尋框 -->
+          <div class="flex flex-1 flex-wrap items-center gap-2.5">
+            <!-- 搜尋輸入框 -->
             <div class="relative w-full sm:w-64">
               <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
-              <input id="search-input" type="text" placeholder="搜尋代碼 (如 2330, 2880, NVDA)..." class="w-full rounded-lg border border-slate-700 bg-[#0b1120] py-2 pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500 sm:text-sm" />
+              <input id="search-input" type="text" placeholder="搜尋代碼 (如 2330, 2880, NVDA)" class="w-full rounded-xl border border-slate-700/90 bg-[#0b0f19] py-2 pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:border-rose-500 focus:outline-none focus:ring-1 focus:ring-rose-500 sm:text-sm" />
             </div>
 
-            <!-- 快速開關: 6模型全進前50名 (僅 Compare 檢視顯示) -->
-            <button id="btn-top50-all" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#0b1120] px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-emerald-500/60 hover:text-emerald-300">
-              <span>🔥 6模型全進前50名</span>
-            </button>
-
-            <!-- 快速開關: 只看我的持股 -->
-            <button id="btn-watchlist-only" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#0b1120] px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-amber-500/60 hover:text-amber-300">
-              <span>⭐ 只看我的持股</span>
-              <span id="watchlist-count" class="rounded-full bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-amber-300 tabular-nums">0</span>
+            <!-- 只看我的持股切換按鈕 -->
+            <button id="btn-watchlist-only" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/90 bg-[#0b0f19] px-3.5 py-2 text-xs font-medium text-slate-300 transition hover:border-amber-500/60 hover:text-amber-300">
+              <span>☆ 只看我的持股</span>
+              <span id="watchlist-count" class="rounded-full bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-200 tabular-nums">0</span>
             </button>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <!-- Compare 檢視模式切換 -->
-            <div id="compare-view-toggle" class="inline-flex rounded-lg border border-slate-700 bg-[#0b1120] p-0.5 text-xs">
-              <button data-vmode="BOTH" class="vmode-btn rounded-md px-2.5 py-1.5 font-medium transition">名次+機率</button>
-              <button data-vmode="RANK" class="vmode-btn rounded-md px-2.5 py-1.5 font-medium transition">僅看名次</button>
-              <button data-vmode="PROB" class="vmode-btn rounded-md px-2.5 py-1.5 font-medium transition">僅看機率</button>
+            <!-- 檢視切換膠囊 (名次+機率 | 僅看名次 | 僅看機率) -->
+            <div id="compare-view-toggle" class="inline-flex rounded-xl border border-slate-700/90 bg-[#0b0f19] p-1 text-xs">
+              <button data-vmode="BOTH" class="vmode-btn rounded-lg px-3 py-1.5 font-medium transition">名次+機率</button>
+              <button data-vmode="RANK" class="vmode-btn rounded-lg px-3 py-1.5 font-medium transition">僅看名次</button>
+              <button data-vmode="PROB" class="vmode-btn rounded-lg px-3 py-1.5 font-medium transition">僅看機率</button>
             </div>
 
-            <!-- 匯出篩選結果 -->
-            <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700 active:scale-95">
+            <!-- 下載篩選 CSV -->
+            <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/90 bg-[#131b2e] px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-800 active:scale-95">
               <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
-              匯出篩選 CSV
+              下載篩選 CSV
             </button>
           </div>
         </div>
 
-        <!-- 第二排：股價上限、最低成交量、顯示筆數 -->
+        <!-- 第二列：股價上限、最低成交量、共識門檻 | 顯示筆數 -->
         <div class="flex flex-wrap items-center gap-3 border-t border-slate-800/80 pt-3 text-xs">
           <label class="flex items-center gap-1.5 text-slate-400">
-            <span>最高收盤價：</span>
-            <select id="filter-max-price" class="rounded-lg border border-slate-700 bg-[#0b1120] px-2.5 py-1.5 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none">
+            <span>股價上限：</span>
+            <select id="filter-max-price" class="rounded-lg border border-slate-700/90 bg-[#0b0f19] px-2.5 py-1.5 text-xs text-slate-200 focus:border-rose-500 focus:outline-none">
               <option value="ALL">不限</option>
+              <option value="30">≤ 30</option>
               <option value="50">≤ 50</option>
               <option value="100">≤ 100</option>
               <option value="200">≤ 200</option>
@@ -313,94 +317,105 @@
 
           <label class="flex items-center gap-1.5 text-slate-400">
             <span id="filter-vol-label">最低成交量 (張)：</span>
-            <select id="filter-min-vol" class="rounded-lg border border-slate-700 bg-[#0b1120] px-2.5 py-1.5 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none"></select>
+            <select id="filter-min-vol" class="rounded-lg border border-slate-700/90 bg-[#0b0f19] px-2.5 py-1.5 text-xs text-slate-200 focus:border-rose-500 focus:outline-none"></select>
           </label>
 
-          <button id="btn-reset-filters" type="button" class="text-xs text-slate-400 underline decoration-slate-600 underline-offset-2 hover:text-cyan-300">重設篩選</button>
+          <label id="filter-consensus-wrap" class="flex items-center gap-1.5 text-slate-400">
+            <span>共識門檻：</span>
+            <select id="filter-consensus" class="rounded-lg border border-slate-700/90 bg-[#0b0f19] px-2.5 py-1.5 text-xs text-slate-200 focus:border-rose-500 focus:outline-none">
+              <option value="ALL">全部標的</option>
+              <option value="HIGH_30">高共識 (均名次 ≤ 30)</option>
+              <option value="TOP50_ALL">極強共識 (6模型全前50)</option>
+              <option value="PURE_55">純台股均機率 ≥ 55%</option>
+              <option value="DIVERGE">純混意見分歧 (差距 ≥ 8%)</option>
+            </select>
+          </label>
+
+          <button id="btn-reset-filters" type="button" class="text-xs text-slate-400 underline decoration-slate-600 underline-offset-2 hover:text-rose-300">重設</button>
 
           <label class="ml-auto flex items-center gap-1.5 text-slate-400">
-            <span>每頁顯示：</span>
-            <select id="select-page-size" class="rounded-lg border border-slate-700 bg-[#0b1120] px-2.5 py-1.5 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none">
-              <option value="50">50 筆</option>
+            <span>顯示筆數：</span>
+            <select id="select-page-size" class="rounded-lg border border-slate-700/90 bg-[#0b0f19] px-2.5 py-1.5 text-xs text-slate-200 focus:border-rose-500 focus:outline-none">
+              <option value="30">30 筆</option>
+              <option value="50" selected>50 筆</option>
               <option value="100">100 筆</option>
-              <option value="ALL">顯示全部 (1~N)</option>
+              <option value="ALL">全部 (1~N)</option>
             </select>
           </label>
         </div>
       </div>
     </section>
 
-    <!-- ==================== 主排行榜資料表格 ==================== -->
-    <section class="overflow-hidden rounded-xl border border-slate-800 bg-[#111827] shadow-xl">
+    <!-- ==================== 完整可排序資料表格 ==================== -->
+    <section class="overflow-hidden rounded-2xl border border-slate-800/90 bg-[#111827] shadow-xl">
       <div class="overflow-x-auto">
         <table class="w-full border-collapse text-left text-xs sm:text-sm">
-          <thead id="table-head" class="border-b border-slate-800 bg-slate-900/95 text-[11px] uppercase tracking-wider text-slate-400"></thead>
+          <thead id="table-head" class="border-b border-slate-800 bg-[#0e1525] text-[11px] uppercase tracking-wider text-slate-400"></thead>
           <tbody id="table-body" class="divide-y divide-slate-800/70 tabular-nums"></tbody>
         </table>
       </div>
 
       <!-- 底部統計與分頁列 -->
-      <div class="flex flex-col items-center justify-between gap-3 border-t border-slate-800 bg-slate-900/70 px-4 py-3 text-xs text-slate-400 sm:flex-row">
+      <div class="flex flex-col items-center justify-between gap-3 border-t border-slate-800 bg-[#0e1525]/80 px-4 py-3 text-xs text-slate-400 sm:flex-row">
         <div id="table-footer-info" class="font-mono tabular-nums">顯示第 0 - 0 筆，共 0 筆</div>
         <div class="flex items-center gap-1.5">
-          <button id="btn-prev-page" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40">上一頁</button>
+          <button id="btn-prev-page" type="button" class="rounded-lg border border-slate-700 bg-[#131b2e] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40">上一頁</button>
           <span id="page-indicator" class="px-2 font-mono text-slate-300 tabular-nums">1 / 1</span>
-          <button id="btn-next-page" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40">下一頁</button>
+          <button id="btn-next-page" type="button" class="rounded-lg border border-slate-700 bg-[#131b2e] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40">下一頁</button>
         </div>
       </div>
     </section>
 
     <!-- 頁尾說明 -->
     <footer class="mt-8 pb-10 text-center text-xs text-slate-500">
-      <p>GitHub SHA 鎖定即時同步引擎｜支援三層防快取回退、遠端 Action 重算與本機 CSV 離線覆寫｜僅供量化統計學習與課程競賽參考</p>
+      <p>GitHub SHA 鎖定即時同步引擎｜純 HTML + Tailwind CSS + Vanilla JS 零依賴建置｜僅供量化統計學習與課程競賽參考</p>
     </footer>
   </main>
 
   <!-- ==================== 個股 6 模型深度透視 Modal ==================== -->
   <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-    <div class="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-700 bg-[#111827] p-5 shadow-2xl sm:p-6">
-      <!-- 標題 -->
+    <div class="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-700/90 bg-[#111827] p-5 shadow-2xl sm:p-6">
       <div class="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <div class="flex flex-wrap items-center gap-2">
             <h3 id="detail-ticker" class="font-mono text-2xl font-bold text-white">--</h3>
-            <span id="detail-market-tag" class="rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-xs font-semibold text-cyan-300">台股</span>
-            <button id="detail-star-btn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-slate-700">☆ 加入持股</button>
+            <span id="detail-market-tag" class="rounded-full bg-rose-500/15 px-2.5 py-0.5 text-xs font-semibold text-rose-300">台股 TW</span>
+            <button id="detail-star-btn" type="button" class="rounded-lg border border-slate-700 bg-[#131b2e] px-2.5 py-1 text-xs font-semibold text-amber-300 transition hover:bg-slate-800">☆ 加入持股</button>
           </div>
           <p id="detail-date" class="mt-1 font-mono text-xs text-slate-400">Data_Date: --</p>
         </div>
         <button id="btn-close-detail" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white" aria-label="關閉">✕</button>
       </div>
 
-      <!-- 價量摘要 -->
+      <!-- 價量與平均名次摘要 -->
       <div class="mt-4 grid grid-cols-3 gap-3">
-        <div class="rounded-xl border border-slate-800 bg-[#0b1120] p-3">
+        <div class="rounded-xl border border-slate-800 bg-[#0b0f19] p-3">
           <p class="text-[11px] text-slate-400">收盤價 (Close)</p>
           <p id="detail-close" class="mt-1 font-mono text-lg font-bold text-white tabular-nums">--</p>
         </div>
-        <div class="rounded-xl border border-slate-800 bg-[#0b1120] p-3">
-          <p id="detail-vol-label" class="text-[11px] text-slate-400">成交量</p>
+        <div class="rounded-xl border border-slate-800 bg-[#0b0f19] p-3">
+          <p id="detail-vol-label" class="text-[11px] text-slate-400">成交量 (張)</p>
           <p id="detail-vol" class="mt-1 font-mono text-lg font-bold text-white tabular-nums">--</p>
         </div>
-        <div class="rounded-xl border border-slate-800 bg-[#0b1120] p-3">
+        <div class="rounded-xl border border-slate-800 bg-[#0b0f19] p-3">
           <p id="detail-rank-label" class="text-[11px] text-slate-400">6 模型平均名次</p>
-          <p id="detail-rank" class="mt-1 font-mono text-lg font-bold text-amber-300 tabular-nums">--</p>
+          <p id="detail-rank" class="mt-1 font-mono text-lg font-bold text-rose-400 tabular-nums">--</p>
         </div>
       </div>
 
-      <!-- 6 模型並列對照圖表 -->
-      <div class="mt-5 rounded-xl border border-slate-800 bg-[#0b1120]/80 p-4">
+      <!-- 6 模型長條對比 -->
+      <div class="mt-5 rounded-xl border border-slate-800 bg-[#0b0f19]/90 p-4">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h4 class="text-xs font-semibold text-slate-200">純台股 (青色) vs 混美股 (琥珀) 預測上漲機率對照</h4>
+          <h4 class="text-xs font-semibold text-slate-200">純台股 (玫紅) vs 混美股 (琥珀) 預測上漲機率對照</h4>
           <span class="text-[11px] text-slate-500">虛線為 50% 多空分界</span>
         </div>
         <div id="detail-bars" class="space-y-3"></div>
       </div>
 
-      <!-- 模型共識/分歧診斷 -->
-      <div id="detail-verdict" class="mt-4 rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 text-xs leading-relaxed text-slate-300"></div>
+      <!-- 模型分歧度判讀 -->
+      <div id="detail-verdict" class="mt-4 rounded-xl border border-slate-800 bg-[#131b2e]/90 p-3.5 text-xs leading-relaxed text-slate-300"></div>
 
-      <!-- 外部行情速查連結 -->
+      <!-- 外部行情連結 -->
       <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-4">
         <span class="text-xs text-slate-400">外部 K 線與籌碼速查：</span>
         <div id="detail-links" class="flex flex-wrap gap-2"></div>
@@ -410,17 +425,15 @@
 
   <!-- ==================== 歷史日期快照切換 Modal ==================== -->
   <div id="history-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-    <div class="relative max-h-[85vh] w-full max-w-lg overflow-hidden rounded-2xl border border-slate-700 bg-[#111827] shadow-2xl flex flex-col">
+    <div class="relative flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-700 bg-[#111827] shadow-2xl">
       <div class="flex items-center justify-between border-b border-slate-800 px-5 py-4">
         <div>
           <h3 class="text-base font-bold text-white">📅 歷史日期快照切換</h3>
-          <p id="history-folder-path" class="mt-0.5 font-mono text-[11px] text-cyan-300">outputs/TW_6models_compare</p>
+          <p id="history-folder-path" class="mt-0.5 font-mono text-[11px] text-rose-300">outputs/TW_6models_compare</p>
         </div>
         <button id="btn-close-history" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
       </div>
-      <div id="history-list-body" class="flex-1 overflow-y-auto p-4 space-y-2 text-xs">
-        <!-- JS 動態載入目錄檔案清單 -->
-      </div>
+      <div id="history-list-body" class="flex-1 space-y-2 overflow-y-auto p-4 text-xs"></div>
     </div>
   </div>
 
@@ -435,58 +448,54 @@
         <button id="btn-close-settings" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
       </div>
 
-      <!-- 倉庫參數表單 -->
       <div class="mt-4 space-y-3 text-xs">
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label class="mb-1 block font-medium text-slate-300">GitHub 帳號 (Owner)</label>
-            <input id="cfg-owner" type="text" placeholder="william911530-cmyk" class="w-full rounded-lg border border-slate-700 bg-[#0b1120] px-3 py-2 font-mono text-white focus:border-cyan-500 focus:outline-none" />
+            <input id="cfg-owner" type="text" placeholder="william911530-cmyk" class="w-full rounded-lg border border-slate-700 bg-[#0b0f19] px-3 py-2 font-mono text-white focus:border-rose-500 focus:outline-none" />
           </div>
           <div>
             <label class="mb-1 block font-medium text-slate-300">倉庫名稱 (Repo)</label>
-            <input id="cfg-repo" type="text" placeholder="tw-stock-competition" class="w-full rounded-lg border border-slate-700 bg-[#0b1120] px-3 py-2 font-mono text-white focus:border-cyan-500 focus:outline-none" />
+            <input id="cfg-repo" type="text" placeholder="tw-stock-competition" class="w-full rounded-lg border border-slate-700 bg-[#0b0f19] px-3 py-2 font-mono text-white focus:border-rose-500 focus:outline-none" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label class="mb-1 block font-medium text-slate-300">分支 (Branch)</label>
-            <input id="cfg-branch" type="text" placeholder="main" class="w-full rounded-lg border border-slate-700 bg-[#0b1120] px-3 py-2 font-mono text-white focus:border-cyan-500 focus:outline-none" />
+            <input id="cfg-branch" type="text" placeholder="main" class="w-full rounded-lg border border-slate-700 bg-[#0b0f19] px-3 py-2 font-mono text-white focus:border-rose-500 focus:outline-none" />
           </div>
           <div>
             <label class="mb-1 block font-medium text-slate-300">排程檔名 (Workflow)</label>
-            <input id="cfg-workflow" type="text" placeholder="daily_predict.yml" class="w-full rounded-lg border border-slate-700 bg-[#0b1120] px-3 py-2 font-mono text-white focus:border-cyan-500 focus:outline-none" />
+            <input id="cfg-workflow" type="text" placeholder="daily_predict.yml" class="w-full rounded-lg border border-slate-700 bg-[#0b0f19] px-3 py-2 font-mono text-white focus:border-rose-500 focus:outline-none" />
           </div>
         </div>
 
-        <!-- Token 區塊 -->
+        <!-- Token 欄位與 30 秒中文教學 -->
         <div id="token-setup-section" class="rounded-xl border border-amber-500/35 bg-amber-950/15 p-3.5">
           <div class="flex items-center justify-between">
             <label class="font-semibold text-amber-200">🔑 GitHub Personal Access Token (PAT)</label>
             <span class="text-[11px] text-amber-300/80">私人倉庫直連 &amp; 遠端重算必填</span>
           </div>
-          <input id="cfg-token" type="password" placeholder="貼上 github_pat_... 或 ghp_..." class="mt-2 w-full rounded-lg border border-amber-500/40 bg-[#0b1120] px-3 py-2 font-mono text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none" />
+          <input id="cfg-token" type="password" placeholder="貼上 github_pat_... 或 ghp_..." class="mt-2 w-full rounded-lg border border-amber-500/40 bg-[#0b0f19] px-3 py-2 font-mono text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none" />
 
-          <!-- 繁體中文逐步申請教學 -->
           <details class="mt-2.5 text-[11px] text-slate-300">
-            <summary class="cursor-pointer font-semibold text-cyan-300 hover:text-cyan-200">📖 30 秒取得 GitHub Token 步驟教學（點擊展開）</summary>
+            <summary class="cursor-pointer font-semibold text-rose-300 hover:text-rose-200">📖 30 秒取得 Fine-grained Token 步驟教學（點擊展開）</summary>
             <ol class="mt-2 list-decimal space-y-1 pl-4 leading-relaxed text-slate-300">
-              <li>開啟 GitHub 右上角頭像 → <strong>Settings</strong> → 左側最下方 <strong>Developer settings</strong>。</li>
-              <li>點選 <strong>Personal access tokens</strong> → <strong>Fine-grained tokens</strong> → <strong>Generate new token</strong>。</li>
-              <li>在 <em>Repository access</em> 選 <strong>Only select repositories</strong>，勾選 <code class="rounded bg-slate-800 px-1 text-cyan-300">tw-stock-competition</code>。</li>
-              <li>在 <em>Repository permissions</em> 展開並設定：<br/>• <strong>Contents</strong> 設為 <code>Read-only</code>（讀取最新 CSV）<br/>• <strong>Actions</strong> 設為 <code>Read and write</code>（遠端按鈕觸發重算與查詢進度）</li>
-              <li>按最下方 <strong>Generate token</strong>，複製產生的字串貼入上方欄位並按儲存即可！</li>
+              <li>點 GitHub 右上角頭像 → <strong>Settings</strong> → 左側最下方 <strong>Developer settings</strong>。</li>
+              <li>選 <strong>Personal access tokens</strong> → <strong>Fine-grained tokens</strong> → <strong>Generate new token</strong>。</li>
+              <li><em>Repository access</em> 選 <strong>Only select repositories</strong>，勾選 <code class="rounded bg-slate-800 px-1 text-rose-300">tw-stock-competition</code>。</li>
+              <li>展開 <em>Repository permissions</em>：<br/>• <strong>Contents</strong> 設為 <code>Read-only</code>（讀取最新 CSV）<br/>• <strong>Actions</strong> 設為 <code>Read and write</code>（遠端重算與進度查詢）</li>
+              <li>按最下方 <strong>Generate token</strong>，複製貼入上方欄位並按儲存即可！</li>
             </ol>
           </details>
         </div>
 
-        <!-- 測試結果區 -->
-        <div id="cfg-test-result" class="hidden rounded-xl border border-slate-700 bg-[#0b1120] p-3 font-mono text-[11px] leading-relaxed"></div>
+        <div id="cfg-test-result" class="hidden rounded-xl border border-slate-700 bg-[#0b0f19] p-3 font-mono text-[11px] leading-relaxed"></div>
 
-        <!-- 操作按鈕 -->
         <div class="flex flex-wrap items-center gap-2 pt-2">
-          <button id="btn-test-conn" type="button" class="rounded-lg border border-cyan-500/50 bg-cyan-500/15 px-3.5 py-2 font-semibold text-cyan-200 transition hover:bg-cyan-500/25">🔍 測試連線</button>
-          <button id="btn-save-cfg" type="button" class="flex-1 rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white transition hover:bg-emerald-500">💾 儲存並強制抓取最新數據</button>
+          <button id="btn-test-conn" type="button" class="rounded-lg border border-rose-500/50 bg-rose-500/15 px-3.5 py-2 font-semibold text-rose-200 transition hover:bg-rose-500/25">🔍 測試連線</button>
+          <button id="btn-save-cfg" type="button" class="flex-1 rounded-lg bg-rose-600 px-4 py-2 font-semibold text-white transition hover:bg-rose-500">💾 儲存並強制抓取最新數據</button>
           <button id="btn-clear-token" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-slate-300 hover:bg-slate-700">清除 Token</button>
         </div>
       </div>
@@ -499,11 +508,11 @@
   <!-- ==================== 核心應用程式邏輯 (Vanilla JS) ==================== -->
   <script>
     // =========================================================================
-    // 1. 精準對應 10 大資料集設定 (完全對齊 R 語言輸出結構)
+    // 1. 10 大 CSV 資料集結構設定
     // =========================================================================
     const DATASETS = {
       TW_COMPARE: {
-        label: '🏆 台股 6 模型總對照表',
+        label: '🏆 台股 6 模型總對照',
         folder: 'outputs/TW_6models_compare',
         latestFile: 'LATEST_TW_COMPARE_6MODELS.csv',
         isCompare: true,
@@ -529,7 +538,7 @@
     };
 
     // =========================================================================
-    // 2. 自動偵測 GitHub Pages URL 與載入 localStorage 設定
+    // 2. 本機設定與持股清單儲存 (localStorage)
     // =========================================================================
     const STORAGE_KEYS = {
       CONFIG: 'tw_quant_v2_config',
@@ -589,33 +598,31 @@
     }
 
     // =========================================================================
-    // 3. 全域應用程式狀態
+    // 3. 全域狀態管理
     // =========================================================================
     const state = {
       config: loadConfig(),
       watchlist: loadWatchlist(),
-      activeGroup: 'TW_COMPARE',   // TW_COMPARE | TW_PURE | TW_MIXED | US_MIXED
-      activeModel: 'XGB',          // GLM | RF | XGB
-      selectedFile: null,          // null = LATEST, 或歷史檔名 e.g. compare_TW_6models_2026-12-03.csv
+      activeGroup: 'TW_COMPARE',
+      activeModel: 'XGB',
+      selectedFile: null,          // null = LATEST
       viewMode: 'BOTH',            // BOTH | RANK | PROB
       searchQuery: '',
       maxPrice: 'ALL',
       minVol: 'ALL',
-      onlyTop50All: false,
+      consensusFilter: 'ALL',      // ALL | HIGH_30 | TOP50_ALL | PURE_55 | DIVERGE
       onlyWatchlist: false,
       sortKey: 'Avg_Rank_6',
       sortDir: 'asc',
       pageSize: 50,
       currentPage: 1,
 
-      // 即時同步資訊
-      commitInfo: null,            // { sha, shortSha, dateStr, message }
-      syncMode: 'INIT',            // SHA_PUBLIC | API_PRIVATE | RAW_BRANCH | PAGES_REL | LOCAL | DEMO | ERROR
+      commitInfo: null,
+      syncMode: 'INIT',            // SHA_PUBLIC | API_PRIVATE | RAW_BRANCH | PAGES_REL | LOCAL | ERROR
       rawRows: [],
       filteredRows: [],
-      cache: {},                   // key -> { rows, syncMode, commitInfo, fileName }
+      cache: {},
 
-      // 遠端 Action 輪詢狀態
       pollTimer: null,
       countdownTimer: null,
       countdownSec: 15,
@@ -632,7 +639,6 @@
       return `${meta.folder}/${file}`;
     }
 
-    // 格式化為台北時間 (Asia/Taipei, UTC+8)
     function formatTaipeiTime(isoStr) {
       if (!isoStr) return '--/-- --:-- CST';
       try {
@@ -651,8 +657,28 @@
       }
     }
 
+    // 計算純台股均機率與混美股均機率 (0~1)
+    function calcPureAvgProb(r) {
+      return (Number(r.Prob_Pure_GLM || 0) + Number(r.Prob_Pure_RF || 0) + Number(r.Prob_Pure_XGB || 0)) / 3;
+    }
+
+    function calcMixAvgProb(r) {
+      return (Number(r.Prob_Mix_GLM || 0) + Number(r.Prob_Mix_RF || 0) + Number(r.Prob_Mix_XGB || 0)) / 3;
+    }
+
+    function isTop50AllModels(r) {
+      return (
+        Number(r.Rank_Mix_GLM)  <= 50 &&
+        Number(r.Rank_Mix_RF)   <= 50 &&
+        Number(r.Rank_Mix_XGB)  <= 50 &&
+        Number(r.Rank_Pure_GLM) <= 50 &&
+        Number(r.Rank_Pure_RF)  <= 50 &&
+        Number(r.Rank_Pure_XGB) <= 50
+      );
+    }
+
     // =========================================================================
-    // 4. 穩健的 Vanilla JS CSV 解析器（支援 UTF-8 BOM、CRLF/LF、引號跳脫）
+    // 4. Vanilla JS CSV 解析器 (支援 UTF-8 BOM、CRLF/LF、引號跳脫)
     // =========================================================================
     function parseCSV(text) {
       const clean = String(text || '').replace(/^\uFEFF/, '').trim();
@@ -725,7 +751,7 @@
     }
 
     // =========================================================================
-    // 5. 三層防快取即時抓取引擎 (SHA 鎖定 -> Raw 分支 -> Pages 相對路徑)
+    // 5. 三層防快取即時抓取引擎 (SHA 鎖定 -> Raw 分支 -> 相對路徑)
     // =========================================================================
     async function fetchLatestCommitInfo() {
       const { owner, repo, branch, token } = state.config;
@@ -756,7 +782,7 @@
       const tierLogs = [];
       let primaryErrorStatus = null;
 
-      // ---- Tier 1: GitHub Commit SHA 精準鎖定直連 (100% 繞過 Pages 未重建與 5 分鐘 CDN 快取) ----
+      // Tier 1: GitHub Commit SHA 鎖定直連 (繞過 Pages 未重建與 5 分鐘 CDN 快取)
       try {
         let cInfo = state.commitInfo;
         if (forceRefreshCommit || !cInfo || !cInfo.sha) {
@@ -794,7 +820,7 @@
         tierLogs.push(`Tier 1 (GitHub API / SHA 鎖定直連) 失敗：${err.message}`);
       }
 
-      // ---- Tier 2: raw.githubusercontent.com 分支直接抓取 (備援：如遇公開 API 限流) ----
+      // Tier 2: raw.githubusercontent.com 分支直接抓取
       if (!token) {
         try {
           const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodeURIComponent(branch)}/${relPath}?t=${Date.now()}`;
@@ -809,10 +835,10 @@
           tierLogs.push(`Tier 2 (Raw 分支直連) 失敗：${err.message}`);
         }
       } else {
-        tierLogs.push('Tier 2 (公開 Raw 分支) 已略過：偵測到已設定私人 Token');
+        tierLogs.push('Tier 2 (公開 Raw 分支) 已略過：已設定私人 Token');
       }
 
-      // ---- Tier 3: 同網域相對路徑 ./outputs/... (最後備援) ----
+      // Tier 3: 同網域相對路徑 ./outputs/...
       try {
         const relUrl = `./${relPath}?t=${Date.now()}`;
         const res = await fetch(relUrl, { cache: 'no-store' });
@@ -826,7 +852,7 @@
         tierLogs.push(`Tier 3 (相對路徑 ./${relPath}) 失敗：${err.message}`);
       }
 
-      const finalErr = new Error('所有即時同步層級皆無法讀取 CSV');
+      const finalErr = new Error('三層同步引擎皆無法讀取最新 CSV');
       finalErr.tierLogs = tierLogs;
       finalErr.primaryErrorStatus = primaryErrorStatus;
       throw finalErr;
@@ -836,9 +862,7 @@
       const relPath = getActiveRelativePath();
       const refreshIcon = document.getElementById('icon-force-refresh');
       refreshIcon.classList.add('animate-spin');
-
       hideDiagnosticPanel();
-      document.getElementById('demo-mode-banner').classList.add('hidden');
 
       try {
         if (!forceRefresh && state.cache[relPath]) {
@@ -860,20 +884,22 @@
           state.cache[relPath] = { rows, syncMode: result.syncMode, commitInfo: result.commitInfo };
         }
 
-        // 若使用者切回真實資料，背景順便快取 Compare 總表供個股 Modal 使用
-        if (state.activeGroup !== 'TW_COMPARE' && !state.cache[`${DATASETS.TW_COMPARE.folder}/${DATASETS.TW_COMPARE.latestFile}`]) {
-          prefetchCompareSilently();
+        // 背景靜默快取總對照表，供單模型分頁點擊個股時仍能開啟完整 6 模型透視
+        const comparePath = `${DATASETS.TW_COMPARE.folder}/${DATASETS.TW_COMPARE.latestFile}`;
+        if (state.activeGroup !== 'TW_COMPARE' && !state.cache[comparePath]) {
+          prefetchCompareSilently(comparePath);
         }
 
         updateSyncHeader();
         resetDefaultSort();
         populateVolumeOptions();
         applyFiltersAndRender();
+
         if (forceRefresh) {
-          showToast(`✅ 已強制同步最新數據（${state.rawRows.length} 檔｜日期 ${state.rawRows[0]?.Data_Date || '--'}）`);
+          showToast(`✅ 已強制同步最新數據（${state.rawRows.length} 檔｜交易日 ${state.rawRows[0]?.Data_Date || '--'}）`);
         }
       } catch (err) {
-        // 絕對不偷塞假資料！顯示明確診斷警報
+        // 嚴格禁止偷塞假資料：清空資料並顯示紅色診斷卡片
         state.rawRows = [];
         state.filteredRows = [];
         state.syncMode = 'ERROR';
@@ -881,14 +907,14 @@
         showDiagnosticPanel(err, relPath);
         renderTabsUI();
         renderKPIs();
+        renderTop5Cards();
         renderTable();
       } finally {
         refreshIcon.classList.remove('animate-spin');
       }
     }
 
-    async function prefetchCompareSilently() {
-      const comparePath = `${DATASETS.TW_COMPARE.folder}/${DATASETS.TW_COMPARE.latestFile}`;
+    async function prefetchCompareSilently(comparePath) {
       try {
         const res = await fetchCSVWithThreeTiers(comparePath, false);
         const rows = parseCSV(res.text);
@@ -903,22 +929,21 @@
       const title = document.getElementById('diag-title');
       const summary = document.getElementById('diag-summary');
       const details = document.getElementById('diag-details');
-
       const status = err.primaryErrorStatus;
       const hasToken = Boolean(state.config.token);
 
       if (status === 404 && !hasToken) {
         title.textContent = '連線回傳 HTTP 404：私人倉庫需要設定 GitHub Token';
-        summary.innerHTML = `無法以匿名方式存取 <code class="rounded bg-slate-800 px-1 text-cyan-300">${state.config.owner}/${state.config.repo}</code>。如果你的倉庫設為 <strong>Private（私人）</strong>，請點擊右側「🔑 開啟 Token 連線設定」貼上 Personal Access Token 即可立即即時讀取！若是公開倉庫，請確認後端 Action 已跑出 <code class="rounded bg-slate-800 px-1">${relPath}</code>。`;
+        summary.innerHTML = `無法匿名存取 <code class="rounded bg-slate-800 px-1 text-rose-300">${escapeHtml(state.config.owner)}/${escapeHtml(state.config.repo)}</code>。若倉庫設為 <strong>Private（私人）</strong>，請點右側「🔑 開啟連線設定」貼上 Token 即可即時抓取；若是公開倉庫，請確認後端 Action 已產出 <code class="rounded bg-slate-800 px-1">${escapeHtml(relPath)}</code>。`;
       } else if (status === 401) {
         title.textContent = '連線回傳 HTTP 401：GitHub Token 驗證失敗或已過期';
-        summary.textContent = '你儲存的 Personal Access Token 無效、已過期，或缺少讀取此倉庫的 Contents (Read-only) 權限，請開啟連線設定重新輸入。';
+        summary.textContent = '儲存的 Personal Access Token 無效、已過期，或缺少 Contents (Read-only) 權限，請重新設定。';
       } else if (status === 403) {
         title.textContent = '連線回傳 HTTP 403：GitHub API 匿名速率上限 (60次/小時)';
-        summary.textContent = 'GitHub 限制匿名 IP 每小時 60 次 API 查詢。填入免費的 GitHub Token 可立刻提升至每小時 5,000 次且完全不受快取影響。';
+        summary.textContent = '填入免費的 GitHub Token 可立即提升至每小時 5,000 次且完全繞過快取。';
       } else {
         title.textContent = `無法自動取得最新 CSV（目標：${relPath}）`;
-        summary.textContent = '三層自動抓取機制皆未成功取得真實 CSV。你可以設定 GitHub Token、手動匯入本機剛下載的 CSV，或明確點擊「預覽示範資料 (Demo)」體驗介面功能。';
+        summary.textContent = '三層自動同步皆未取得真實 CSV。請檢查倉庫設定、填入 Token，或點右側「📂 手動匯入本機 CSV」直接檢視。';
       }
 
       const logs = err.tierLogs && err.tierLogs.length ? err.tierLogs : [err.message];
@@ -931,7 +956,7 @@
     }
 
     // =========================================================================
-    // 6. 遠端觸發後端 GitHub Action 重算 + 15 秒即時輪詢
+    // 6. 遠端觸發後端 Action 重算 + 15 秒即時輪詢
     // =========================================================================
     async function triggerRemoteAction() {
       const { owner, repo, branch, workflow, token } = state.config;
@@ -946,7 +971,6 @@
       btn.classList.add('opacity-60');
 
       try {
-        // 先取得目前最新一次 Run ID，避免輪詢誤判舊的已完成任務
         let prevRunId = null;
         try {
           const prevRes = await fetch(
@@ -959,7 +983,6 @@
           }
         } catch {}
 
-        // 呼叫 workflow_dispatch API 觸發後端重算
         const dispatchUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/workflows/${encodeURIComponent(workflow)}/dispatches`;
         const res = await fetch(dispatchUrl, {
           method: 'POST',
@@ -972,11 +995,11 @@
         });
 
         if (res.status === 204 || res.ok) {
-          showToast('🚀 已成功觸發 GitHub Actions 後端重算！開始每 15 秒追蹤進度');
+          showToast('🚀 已觸發 GitHub Actions 後端重算！開始每 15 秒輪詢進度');
           startActionPolling(prevRunId);
         } else {
           const errText = await res.text();
-          throw new Error(`HTTP ${res.status} - 請確認 Token 具有 Actions (Read and write) 權限。${errText.slice(0, 120)}`);
+          throw new Error(`HTTP ${res.status} - 請確認 Token 具備 Actions (Read and write) 權限。${errText.slice(0, 100)}`);
         }
       } catch (err) {
         showToast(`❌ 觸發失敗：${err.message}`, 5000);
@@ -994,7 +1017,7 @@
       const cdEl   = document.getElementById('action-poll-countdown');
 
       banner.classList.remove('hidden');
-      textEl.textContent = `已送出 ${state.config.workflow} 重算請求，等待 GitHub 分配雲端主機 (queued)...`;
+      textEl.textContent = `已送出 ${state.config.workflow} 重算請求，等待雲端主機啟動 (queued)...`;
       linkEl.classList.add('hidden');
       state.countdownSec = 15;
       cdEl.textContent = '15s 後檢查';
@@ -1020,25 +1043,24 @@
           if (run.status === 'queued') {
             textEl.textContent = `⏳ 任務 #${run.run_number} 排隊中 (queued)...`;
           } else if (run.status === 'in_progress') {
-            textEl.textContent = `⚙️ 任務 #${run.run_number} 雲端抓取 680 檔並執行 6 模型預測中 (in_progress)...`;
+            textEl.textContent = `⚙️ 任務 #${run.run_number} 正在雲端抓取盤後並執行 6 模型預測 (in_progress)...`;
           } else if (run.status === 'completed') {
             stopActionPolling();
             banner.classList.add('hidden');
             if (run.conclusion === 'success') {
-              showToast(`🎉 任務 #${run.run_number} 重算完成！自動抓取最新盤後 CSV...`, 4500);
+              showToast(`🎉 任務 #${run.run_number} 重算完成！自動抓取最新數據...`, 4500);
               state.cache = {};
               state.commitInfo = null;
               state.selectedFile = null;
               updateHistoryButtonLabel();
               loadCurrentDataset(true);
             } else {
-              showToast(`❌ 任務 #${run.run_number} 執行結束但狀態為 ${run.conclusion}，請查看 GitHub Actions 日誌`, 6000);
+              showToast(`❌ 任務 #${run.run_number} 結束但狀態為 ${run.conclusion}，請查看 Actions 日誌`, 6000);
             }
           }
         } catch {}
       };
 
-      // 6 秒後先探測一次，之後每 15 秒輪詢
       setTimeout(pollOnce, 6000);
       state.pollTimer = setInterval(pollOnce, 15000);
       state.countdownTimer = setInterval(() => {
@@ -1053,7 +1075,7 @@
     }
 
     // =========================================================================
-    // 7. 歷史日期快照目錄查詢 (GitHub Contents API)
+    // 7. 歷史日期快照切換 (GitHub Contents API)
     // =========================================================================
     async function openHistoryModal() {
       const meta = getActiveDatasetMeta();
@@ -1083,7 +1105,6 @@
           return;
         }
 
-        // LATEST 永遠排最上面，其餘日期快照依檔名降冪（最新日期在前）
         const latestItem = csvFiles.find(f => f.name === meta.latestFile);
         const datedItems = csvFiles
           .filter(f => f.name !== meta.latestFile)
@@ -1097,13 +1118,13 @@
           const isActive = f.name === currentFile;
           const dateMatch = f.name.match(/\d{4}-\d{2}-\d{2}/);
           const badge = isLatest
-            ? '<span class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">LATEST 最新</span>'
-            : `<span class="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-cyan-300">${dateMatch ? dateMatch[0] : '快照'}</span>`;
+            ? '<span class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">LATEST 最新</span>'
+            : `<span class="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">${dateMatch ? dateMatch[0] : '快照'}</span>`;
           const kb = (f.size / 1024).toFixed(1);
 
           return `
             <button type="button" onclick="selectHistoryFile('${escapeHtml(f.name)}', ${isLatest})"
-              class="flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${isActive ? 'border-cyan-500 bg-cyan-500/15 text-white' : 'border-slate-800 bg-[#0b1120] text-slate-300 hover:border-slate-600 hover:bg-slate-800/70'}">
+              class="flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${isActive ? 'border-rose-500 bg-rose-500/15 text-white' : 'border-slate-800 bg-[#0b0f19] text-slate-300 hover:border-slate-600 hover:bg-slate-800/70'}">
               <div class="min-w-0 pr-2">
                 <div class="flex items-center gap-2">${badge}<span class="truncate font-mono text-xs font-medium">${escapeHtml(f.name)}</span></div>
               </div>
@@ -1139,87 +1160,7 @@
     }
 
     // =========================================================================
-    // 8. 顯性示範資料產生器（僅當使用者點擊「預覽示範資料」才啟用）
-    // =========================================================================
-    function generateExplicitDemoRows() {
-      const meta = getActiveDatasetMeta();
-      const today = '2026-12-03';
-      const rand = (s) => { const x = Math.sin(s * 9301 + 49297) * 233280; return x - Math.floor(x); };
-
-      if (meta.isUS) {
-        const usList = [
-          ['NVDA', 142.8, 215400000], ['SWKS', 96.45, 3420000], ['WSM', 178.2, 1890000],
-          ['AAPL', 238.5, 48200000],  ['MSFT', 432.1, 21300000], ['AMD', 148.9, 39800000],
-          ['TSM', 196.4, 15200000],   ['AVGO', 174.6, 24100000], ['META', 598.3, 12900000],
-          ['GOOGL', 176.2, 19800000], ['AMZN', 212.4, 34500000], ['TSLA', 352.7, 82400000],
-        ];
-        return usList.map(([tk, cl, sh], i) => {
-          const p = +(Math.max(0.38, 0.72 - i * 0.025 + (rand(i + 3) - 0.5) * 0.04)).toFixed(4);
-          return { Rank: i + 1, Ticker: tk, Data_Date: today, Close: cl, Volume_Shares: sh, [meta.probCol]: p };
-        });
-      }
-
-      const twList = [
-        ['2330.TW', 1065.0, 38420], ['2454.TW', 1320.0, 9540],  ['2880.TW', 26.85, 24150],
-        ['2884.TW', 28.40, 31200],  ['2887.TW', 18.65, 28900],  ['2603.TW', 218.5, 42100],
-        ['1714.TW', 19.35, 11420],  ['2072.TW', 214.0, 3850],   ['2305.TW', 17.80, 9620],
-        ['1319.TW', 112.5, 6840],   ['2317.TW', 208.0, 61200],  ['2382.TW', 298.5, 27400],
-        ['3231.TW', 114.0, 34100],  ['2609.TW', 74.20, 48300],  ['2881.TW', 91.80, 22600],
-        ['2882.TW', 68.50, 26700],  ['2891.TW', 37.90, 45900],  ['2303.TW', 46.25, 53100],
-        ['3037.TW', 162.0, 14800],  ['2357.TW', 612.0, 4120],
-      ];
-
-      const base = twList.map(([tk, cl, vl], i) => {
-        const s = Math.max(0.40, 0.71 - i * 0.013);
-        return {
-          Ticker: tk, Data_Date: today, Close: cl, Volume_Lot: vl,
-          Prob_Mix_GLM:  +(s + (rand(i * 11 + 1) - 0.5) * 0.08).toFixed(4),
-          Prob_Mix_RF:   +(s + (rand(i * 11 + 2) - 0.5) * 0.10).toFixed(4),
-          Prob_Mix_XGB:  +(s + (rand(i * 11 + 3) - 0.5) * 0.07).toFixed(4),
-          Prob_Pure_GLM: +(s + (rand(i * 11 + 4) - 0.5) * 0.08).toFixed(4),
-          Prob_Pure_RF:  +(s + (rand(i * 11 + 5) - 0.5) * 0.09).toFixed(4),
-          Prob_Pure_XGB: +(s + (rand(i * 11 + 6) - 0.5) * 0.06).toFixed(4),
-        };
-      });
-
-      const rankBy = (arr, pk, rk) => {
-        [...arr].sort((a, b) => b[pk] - a[pk]).forEach((x, idx) => { x[rk] = idx + 1; });
-      };
-      rankBy(base, 'Prob_Mix_GLM',  'Rank_Mix_GLM');
-      rankBy(base, 'Prob_Mix_RF',   'Rank_Mix_RF');
-      rankBy(base, 'Prob_Mix_XGB',  'Rank_Mix_XGB');
-      rankBy(base, 'Prob_Pure_GLM', 'Rank_Pure_GLM');
-      rankBy(base, 'Prob_Pure_RF',  'Rank_Pure_RF');
-      rankBy(base, 'Prob_Pure_XGB', 'Rank_Pure_XGB');
-      base.forEach(r => {
-        r.Avg_Rank_6 = +((r.Rank_Mix_GLM + r.Rank_Mix_RF + r.Rank_Mix_XGB +
-                          r.Rank_Pure_GLM + r.Rank_Pure_RF + r.Rank_Pure_XGB) / 6).toFixed(1);
-      });
-      base.sort((a, b) => a.Avg_Rank_6 - b.Avg_Rank_6);
-
-      if (meta.isCompare) return base;
-      return [...base]
-        .sort((a, b) => b[meta.probCol] - a[meta.probCol])
-        .map((r, idx) => ({
-          Rank: idx + 1, Ticker: r.Ticker, Data_Date: r.Data_Date,
-          Close: r.Close, Volume_Lot: r.Volume_Lot, [meta.probCol]: r[meta.probCol]
-        }));
-    }
-
-    function activateDemoPreview() {
-      hideDiagnosticPanel();
-      state.rawRows = generateExplicitDemoRows();
-      state.syncMode = 'DEMO';
-      document.getElementById('demo-mode-banner').classList.remove('hidden');
-      updateSyncHeader();
-      resetDefaultSort();
-      populateVolumeOptions();
-      applyFiltersAndRender();
-      showToast('🧪 已開啟示範預覽模式（非真實盤後數據）');
-    }
-
-    // =========================================================================
-    // 9. 篩選、排序與介面渲染
+    // 8. 篩選、排序與介面渲染 (含舊版 Top 5 焦點股卡片與 4 KPI 卡片)
     // =========================================================================
     function resetDefaultSort() {
       const meta = getActiveDatasetMeta();
@@ -1254,17 +1195,6 @@
       }
     }
 
-    function isTop50AllModels(r) {
-      return (
-        Number(r.Rank_Mix_GLM)  <= 50 &&
-        Number(r.Rank_Mix_RF)   <= 50 &&
-        Number(r.Rank_Mix_XGB)  <= 50 &&
-        Number(r.Rank_Pure_GLM) <= 50 &&
-        Number(r.Rank_Pure_RF)  <= 50 &&
-        Number(r.Rank_Pure_XGB) <= 50
-      );
-    }
-
     function applyFiltersAndRender() {
       const meta = getActiveDatasetMeta();
       const q = state.searchQuery.trim().toUpperCase();
@@ -1276,7 +1206,13 @@
         if (state.onlyWatchlist && !state.watchlist.has(r.Ticker)) return false;
         if (Number(r.Close) > maxP) return false;
         if (Number(r[meta.volCol] || 0) < minV) return false;
-        if (meta.isCompare && state.onlyTop50All && !isTop50AllModels(r)) return false;
+
+        if (meta.isCompare) {
+          if (state.consensusFilter === 'HIGH_30' && Number(r.Avg_Rank_6) > 30) return false;
+          if (state.consensusFilter === 'TOP50_ALL' && !isTop50AllModels(r)) return false;
+          if (state.consensusFilter === 'PURE_55' && calcPureAvgProb(r) < 0.55) return false;
+          if (state.consensusFilter === 'DIVERGE' && Math.abs(calcPureAvgProb(r) - calcMixAvgProb(r)) < 0.08) return false;
+        }
         return true;
       });
 
@@ -1296,6 +1232,7 @@
 
       renderTabsUI();
       renderKPIs();
+      renderTop5Cards();
       renderTable();
     }
 
@@ -1312,37 +1249,36 @@
     }
 
     function updateSyncHeader() {
-      const modeBadge = document.getElementById('sync-mode-badge');
-      const modeDot   = document.getElementById('sync-dot');
-      const modeText  = document.getElementById('sync-mode-text');
-      const shaEl     = document.getElementById('sync-sha');
-      const timeEl    = document.getElementById('sync-commit-time');
-      const dateEl    = document.getElementById('sync-data-date');
-      const countEl   = document.getElementById('sync-row-count');
+      const modeBadge   = document.getElementById('sync-mode-badge');
+      const modeDot     = document.getElementById('sync-dot');
+      const modeText    = document.getElementById('sync-mode-text');
+      const shaEl       = document.getElementById('sync-sha');
+      const timeEl      = document.getElementById('sync-commit-time');
+      const dateEl      = document.getElementById('sync-data-date');
+      const countEl     = document.getElementById('sync-row-count');
       const commitBadge = document.getElementById('sync-commit-badge');
 
       const map = {
-        SHA_PUBLIC:  { text: 'GitHub SHA 即時直連', dot: 'bg-emerald-400', cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' },
-        API_PRIVATE: { text: 'GitHub API 私人連線', dot: 'bg-cyan-400',    cls: 'border-cyan-500/40 bg-cyan-500/10 text-cyan-200' },
-        RAW_BRANCH:  { text: 'GitHub Raw 分支直連', dot: 'bg-teal-400',    cls: 'border-teal-500/40 bg-teal-500/10 text-teal-200' },
-        PAGES_REL:   { text: 'Pages 相對路徑備援',  dot: 'bg-amber-400',   cls: 'border-amber-500/40 bg-amber-500/10 text-amber-200' },
-        LOCAL:       { text: '本機匯入 CSV',        dot: 'bg-purple-400',  cls: 'border-purple-500/40 bg-purple-500/10 text-purple-200' },
-        DEMO:        { text: '示範模擬模式',        dot: 'bg-amber-400',   cls: 'border-amber-500/40 bg-amber-500/15 text-amber-200' },
-        ERROR:       { text: '連線失敗 (需設定)',    dot: 'bg-rose-500',    cls: 'border-rose-500/40 bg-rose-500/15 text-rose-200' },
+        SHA_PUBLIC:  { text: 'GitHub SHA 直連',  dot: 'bg-emerald-400', cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' },
+        API_PRIVATE: { text: 'GitHub API 直連',  dot: 'bg-rose-400',    cls: 'border-rose-500/40 bg-rose-500/10 text-rose-200' },
+        RAW_BRANCH:  { text: 'GitHub Raw 直連',  dot: 'bg-teal-400',    cls: 'border-teal-500/40 bg-teal-500/10 text-teal-200' },
+        PAGES_REL:   { text: '相對路徑備援',      dot: 'bg-amber-400',   cls: 'border-amber-500/40 bg-amber-500/10 text-amber-200' },
+        LOCAL:       { text: '本機匯入 CSV',      dot: 'bg-purple-400',  cls: 'border-purple-500/40 bg-purple-500/10 text-purple-200' },
+        ERROR:       { text: '連線失敗 (需設定)',  dot: 'bg-rose-500',    cls: 'border-rose-500/50 bg-rose-500/15 text-rose-200' },
       };
 
-      const cfg = map[state.syncMode] || { text: '載入中...', dot: 'bg-cyan-400 animate-pulse', cls: 'border-slate-700 bg-slate-900 text-slate-300' };
+      const cfg = map[state.syncMode] || { text: '載入中...', dot: 'bg-rose-400 animate-pulse', cls: 'border-slate-700 bg-[#111827] text-slate-300' };
       modeBadge.className = `inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium ${cfg.cls}`;
       modeDot.className = `h-2 w-2 rounded-full ${cfg.dot}`;
       modeText.textContent = cfg.text;
 
-      if (state.commitInfo && state.syncMode !== 'LOCAL' && state.syncMode !== 'DEMO') {
+      if (state.commitInfo && state.syncMode !== 'LOCAL') {
         shaEl.textContent = state.commitInfo.shortSha;
         timeEl.textContent = state.commitInfo.dateStr;
         commitBadge.title = `Commit: ${state.commitInfo.sha}\n訊息: ${state.commitInfo.message}`;
       } else {
-        shaEl.textContent = state.syncMode === 'LOCAL' ? 'LOCAL' : (state.syncMode === 'DEMO' ? 'DEMO' : '-------');
-        timeEl.textContent = state.syncMode === 'LOCAL' ? '離線檔案' : '--/-- --:-- CST';
+        shaEl.textContent = state.syncMode === 'LOCAL' ? 'LOCAL' : '-------';
+        timeEl.textContent = state.syncMode === 'LOCAL' ? '離線匯入' : '--/-- --:-- CST';
       }
 
       dateEl.textContent = state.rawRows[0]?.Data_Date || '--';
@@ -1353,8 +1289,8 @@
       document.getElementById('watchlist-count').textContent = state.watchlist.size;
       const btn = document.getElementById('btn-watchlist-only');
       btn.className = state.onlyWatchlist
-        ? 'inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-amber-500/20 px-3 py-2 text-xs font-semibold text-amber-200 transition'
-        : 'inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#0b1120] px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-amber-500/60 hover:text-amber-300';
+        ? 'inline-flex items-center gap-1.5 rounded-xl border border-amber-400 bg-amber-500/20 px-3.5 py-2 text-xs font-semibold text-amber-200 transition'
+        : 'inline-flex items-center gap-1.5 rounded-xl border border-slate-700/90 bg-[#0b0f19] px-3.5 py-2 text-xs font-medium text-slate-300 transition hover:border-amber-500/60 hover:text-amber-300';
     }
 
     function renderTabsUI() {
@@ -1363,8 +1299,8 @@
       document.querySelectorAll('.group-tab').forEach(btn => {
         const active = btn.dataset.group === state.activeGroup;
         btn.className = active
-          ? 'group-tab rounded-lg bg-cyan-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition sm:text-sm'
-          : 'group-tab rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-400 transition hover:bg-slate-800 hover:text-slate-200 sm:text-sm';
+          ? 'group-tab rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-rose-900/40 transition sm:text-sm'
+          : 'group-tab rounded-xl bg-transparent px-4 py-2 text-xs font-semibold text-slate-400 transition hover:bg-slate-800/70 hover:text-slate-200 sm:text-sm';
       });
 
       const subBar = document.getElementById('submodel-bar');
@@ -1374,25 +1310,19 @@
       document.querySelectorAll('.model-tab').forEach(btn => {
         const active = btn.dataset.model === state.activeModel;
         btn.className = active
-          ? 'model-tab rounded-lg bg-slate-700 px-3 py-1.5 text-xs font-semibold text-white transition'
-          : 'model-tab rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-400 transition hover:bg-slate-800 hover:text-slate-200';
+          ? 'model-tab rounded-xl bg-rose-600/90 px-3 py-1.5 text-xs font-semibold text-white transition'
+          : 'model-tab rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-400 transition hover:bg-slate-800 hover:text-slate-200';
       });
 
-      // Compare 專屬按鈕顯示控制
-      const top50Btn = document.getElementById('btn-top50-all');
-      top50Btn.classList.toggle('hidden', !meta.isCompare);
-      top50Btn.className = !meta.isCompare
-        ? 'hidden'
-        : (state.onlyTop50All
-            ? 'inline-flex items-center gap-1.5 rounded-lg border border-emerald-400 bg-emerald-500/20 px-3 py-2 text-xs font-semibold text-emerald-200 transition'
-            : 'inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#0b1120] px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-emerald-500/60 hover:text-emerald-300');
-
+      // Compare 專屬元件顯示控制
       document.getElementById('compare-view-toggle').classList.toggle('hidden', !meta.isCompare);
+      document.getElementById('filter-consensus-wrap').classList.toggle('hidden', !meta.isCompare);
+
       document.querySelectorAll('.vmode-btn').forEach(btn => {
         const active = btn.dataset.vmode === state.viewMode;
         btn.className = active
-          ? 'vmode-btn rounded-md bg-slate-700 px-2.5 py-1.5 font-semibold text-white transition'
-          : 'vmode-btn rounded-md px-2.5 py-1.5 font-medium text-slate-400 transition hover:text-slate-200';
+          ? 'vmode-btn rounded-lg bg-slate-700 px-3 py-1.5 font-semibold text-white transition'
+          : 'vmode-btn rounded-lg px-3 py-1.5 font-medium text-slate-400 transition hover:text-slate-200';
       });
     }
 
@@ -1400,17 +1330,22 @@
       const meta = getActiveDatasetMeta();
       const rows = state.rawRows;
 
-      document.getElementById('kpi-total-count').textContent = rows.length ? `${rows.length.toLocaleString()} 檔` : '--';
-      document.getElementById('kpi-total-sub').textContent = `目前篩選顯示 ${state.filteredRows.length.toLocaleString()} 檔`;
       document.getElementById('kpi-data-date').textContent = rows[0]?.Data_Date || '--';
-      document.getElementById('kpi-file-sub').textContent = state.selectedFile || meta.latestFile;
+      document.getElementById('kpi-date-sub').textContent = state.selectedFile
+        ? `目前檢視快照：${state.selectedFile}`
+        : '每日 15:00 CST 自動更新';
+
+      document.getElementById('kpi-total-count').textContent = rows.length ? `${rows.length.toLocaleString()} 檔` : '-- 檔';
+      document.getElementById('kpi-total-sub').textContent = meta.isUS
+        ? `美股觀察清單｜篩選後 ${state.filteredRows.length} 檔`
+        : `近 20 日均量 > 500 張`;
 
       const top1Card = document.getElementById('kpi-top1-card');
       if (!rows.length) {
+        document.getElementById('kpi-strong-count').textContent = '-- 檔';
         document.getElementById('kpi-top1-ticker').textContent = '--';
         document.getElementById('kpi-top1-price').textContent = '';
-        document.getElementById('kpi-top1-meta').textContent = '尚無資料';
-        document.getElementById('kpi-strong-count').textContent = '--';
+        document.getElementById('kpi-top1-meta').textContent = '尚無數據';
         top1Card.onclick = null;
         return;
       }
@@ -1418,53 +1353,185 @@
       if (meta.isCompare) {
         const sorted = [...rows].sort((a, b) => a.Avg_Rank_6 - b.Avg_Rank_6);
         const top1 = sorted[0];
-        const strongCount = rows.filter(isTop50AllModels).length;
+        const strongCount = rows.filter(r =>
+          Number(r.Avg_Rank_6) <= 30 || ((calcPureAvgProb(r) + calcMixAvgProb(r)) / 2) >= 0.55
+        ).length;
 
-        document.getElementById('kpi-top1-label').textContent = '最高共識首選 (#1)';
+        document.getElementById('kpi-strong-label').textContent = '高共識強勢股數';
+        document.getElementById('kpi-strong-count').textContent = `${strongCount} 檔`;
+        document.getElementById('kpi-strong-sub').textContent = '6 模型平均名次 ≤ 30 或均機率 ≥ 55%';
+
+        document.getElementById('kpi-top1-label').textContent = '今日 #1 共識首選';
         document.getElementById('kpi-top1-ticker').textContent = top1.Ticker;
         document.getElementById('kpi-top1-price').textContent = `$${Number(top1.Close).toFixed(2)}`;
-        document.getElementById('kpi-top1-meta').textContent = `6 模型平均名次 ${top1.Avg_Rank_6}｜量 ${Number(top1.Volume_Lot).toLocaleString()} 張`;
+        document.getElementById('kpi-top1-meta').textContent = `6 模型平均名次 #${Number(top1.Avg_Rank_6).toFixed(1)} | 量 ${Number(top1.Volume_Lot).toLocaleString()} 張`;
         top1Card.onclick = () => openDetailModal(top1.Ticker);
-
-        document.getElementById('kpi-strong-label').textContent = '強共識標的數';
-        document.getElementById('kpi-strong-count').textContent = `${strongCount} 檔`;
-        document.getElementById('kpi-strong-sub').textContent = '6 個模型同時排進前 50 名';
       } else {
         const sorted = [...rows].sort((a, b) => a.Rank - b.Rank);
         const top1 = sorted[0];
         const probCol = meta.probCol;
-        const highProbCount = rows.filter(r => Number(r[probCol]) > 0.60).length;
+        const strongCount = rows.filter(r => Number(r[probCol]) >= 0.55).length;
 
-        document.getElementById('kpi-top1-label').textContent = `${meta.label} 榜首 (#1)`;
+        document.getElementById('kpi-strong-label').textContent = '高機率強勢股數';
+        document.getElementById('kpi-strong-count').textContent = `${strongCount} 檔`;
+        document.getElementById('kpi-strong-sub').textContent = `${meta.label} 預測機率 ≥ 55%`;
+
+        document.getElementById('kpi-top1-label').textContent = `今日 #1 ${meta.label} 首選`;
         document.getElementById('kpi-top1-ticker').textContent = top1.Ticker;
         document.getElementById('kpi-top1-price').textContent = `$${Number(top1.Close).toFixed(2)}`;
-        document.getElementById('kpi-top1-meta').textContent = `預測上漲機率 ${(Number(top1[probCol]) * 100).toFixed(2)}%`;
+        const volText = meta.isUS
+          ? `${Number(top1.Volume_Shares || 0).toLocaleString()} 股`
+          : `${Number(top1.Volume_Lot || 0).toLocaleString()} 張`;
+        document.getElementById('kpi-top1-meta').textContent = `機率 ${(Number(top1[probCol]) * 100).toFixed(1)}% | 量 ${volText}`;
         top1Card.onclick = () => openDetailModal(top1.Ticker);
-
-        document.getElementById('kpi-strong-label').textContent = '高信心標的 (機率 > 60%)';
-        document.getElementById('kpi-strong-count').textContent = `${highProbCount} 檔`;
-        document.getElementById('kpi-strong-sub').textContent = `${meta.label} 機率超過 60% 門檻`;
       }
     }
 
-    // 名次徽章樣式：Top 10 金色、Top 30 翡翠綠
+    // 渲染舊版高質感 Top 5 焦點股卡片
+    function renderTop5Cards() {
+      const meta = getActiveDatasetMeta();
+      const grid = document.getElementById('top5-grid');
+      const titleEl = document.getElementById('top5-title');
+      const legendEl = document.getElementById('top5-legend');
+
+      if (!state.rawRows.length) {
+        grid.innerHTML = `<div class="col-span-full rounded-2xl border border-dashed border-slate-800 bg-[#111827]/60 py-8 text-center text-xs text-slate-500">等待載入盤後數據後自動生成 Top 5 焦點股卡片</div>`;
+        return;
+      }
+
+      if (meta.isCompare) {
+        titleEl.innerHTML = `Top 5 高共識焦點股 <span class="font-normal text-slate-400">(點擊卡片可開啟 6 模型深度透視)</span>`;
+        legendEl.innerHTML = `<span class="text-rose-400">紅條：純台股均機率</span><span class="mx-1.5 text-slate-600">|</span><span class="text-amber-400">琥珀條：混美股均機率</span>`;
+
+        const top5 = [...state.rawRows].sort((a, b) => a.Avg_Rank_6 - b.Avg_Rank_6).slice(0, 5);
+        grid.innerHTML = top5.map((r, idx) => {
+          const rankNum = idx + 1;
+          const badgeCls = rankNum === 1
+            ? 'bg-rose-500 text-white shadow-sm shadow-rose-500/40'
+            : 'bg-slate-800 text-slate-200 border border-slate-700/80';
+          const starred = state.watchlist.has(r.Ticker);
+          const purePct = (calcPureAvgProb(r) * 100).toFixed(1);
+          const mixPct  = (calcMixAvgProb(r) * 100).toFixed(1);
+
+          return `
+            <div onclick="openDetailModal('${escapeHtml(r.Ticker)}')" class="group cursor-pointer rounded-2xl border border-slate-800/90 bg-[#111827] p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-rose-500/50 hover:bg-[#131b2e]">
+              <!-- 第一列：名次徽章 + 均名次 -->
+              <div class="flex items-center justify-between">
+                <span class="inline-flex h-6 w-6 items-center justify-center rounded-md font-mono text-xs font-bold ${badgeCls}">${rankNum}</span>
+                <span class="font-mono text-xs font-semibold text-rose-400 tabular-nums">均名次 ${Number(r.Avg_Rank_6).toFixed(1)}</span>
+              </div>
+
+              <!-- 第二列：星號收藏 + 代碼 + 收盤價 -->
+              <div class="mt-3 flex items-baseline justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <button type="button" onclick="event.stopPropagation(); toggleWatchlist('${escapeHtml(r.Ticker)}')" class="text-base leading-none transition hover:scale-125 ${starred ? 'text-amber-400' : 'text-slate-500 hover:text-amber-300'}" title="收藏持股">${starred ? '★' : '☆'}</button>
+                  <span class="truncate font-mono text-base font-bold text-white group-hover:text-rose-200">${escapeHtml(r.Ticker)}</span>
+                </div>
+                <span class="shrink-0 font-mono text-sm font-semibold text-slate-200 tabular-nums">$${Number(r.Close).toFixed(2)}</span>
+              </div>
+
+              <!-- 第三列：雙進度條 (純台股均機率 + 混美股均機率) -->
+              <div class="mt-3.5 space-y-2.5">
+                <div>
+                  <div class="mb-1 flex items-center justify-between text-[11px] tabular-nums">
+                    <span class="text-slate-400">純台股均機率</span>
+                    <span class="font-mono font-bold text-rose-400">${purePct}%</span>
+                  </div>
+                  <div class="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div class="h-full rounded-full bg-rose-500 transition-all" style="width:${Math.min(100, Number(purePct))}%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="mb-1 flex items-center justify-between text-[11px] tabular-nums">
+                    <span class="text-slate-400">混美股均機率</span>
+                    <span class="font-mono font-bold text-amber-400">${mixPct}%</span>
+                  </div>
+                  <div class="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div class="h-full rounded-full bg-amber-500 transition-all" style="width:${Math.min(100, Number(mixPct))}%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        const isPure = state.activeGroup === 'TW_PURE';
+        const barColor = isPure ? 'bg-rose-500' : 'bg-amber-500';
+        const txtColor = isPure ? 'text-rose-400' : 'text-amber-400';
+
+        titleEl.innerHTML = `Top 5 ${escapeHtml(meta.label)} 焦點股 <span class="font-normal text-slate-400">(點擊卡片查看深度透視)</span>`;
+        legendEl.innerHTML = `<span class="${txtColor}">${escapeHtml(meta.label)} 預測上漲機率排行</span>`;
+
+        const top5 = [...state.rawRows].sort((a, b) => a.Rank - b.Rank).slice(0, 5);
+        grid.innerHTML = top5.map((r, idx) => {
+          const rankNum = idx + 1;
+          const badgeCls = rankNum === 1
+            ? 'bg-rose-500 text-white shadow-sm shadow-rose-500/40'
+            : 'bg-slate-800 text-slate-200 border border-slate-700/80';
+          const starred = state.watchlist.has(r.Ticker);
+          const pct = (Number(r[meta.probCol] || 0) * 100).toFixed(1);
+          const volText = meta.isUS
+            ? `${Number(r.Volume_Shares || 0).toLocaleString()} 股`
+            : `${Number(r.Volume_Lot || 0).toLocaleString()} 張`;
+
+          return `
+            <div onclick="openDetailModal('${escapeHtml(r.Ticker)}')" class="group cursor-pointer rounded-2xl border border-slate-800/90 bg-[#111827] p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-rose-500/50 hover:bg-[#131b2e]">
+              <div class="flex items-center justify-between">
+                <span class="inline-flex h-6 w-6 items-center justify-center rounded-md font-mono text-xs font-bold ${badgeCls}">${rankNum}</span>
+                <span class="font-mono text-xs font-semibold ${txtColor} tabular-nums">名次 #${r.Rank}</span>
+              </div>
+
+              <div class="mt-3 flex items-baseline justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <button type="button" onclick="event.stopPropagation(); toggleWatchlist('${escapeHtml(r.Ticker)}')" class="text-base leading-none transition hover:scale-125 ${starred ? 'text-amber-400' : 'text-slate-500 hover:text-amber-300'}" title="收藏持股">${starred ? '★' : '☆'}</button>
+                  <span class="truncate font-mono text-base font-bold text-white group-hover:text-rose-200">${escapeHtml(r.Ticker)}</span>
+                </div>
+                <span class="shrink-0 font-mono text-sm font-semibold text-slate-200 tabular-nums">$${Number(r.Close).toFixed(2)}</span>
+              </div>
+
+              <div class="mt-3.5 space-y-2">
+                <div>
+                  <div class="mb-1 flex items-center justify-between text-[11px] tabular-nums">
+                    <span class="text-slate-400">預測上漲機率</span>
+                    <span class="font-mono font-bold ${txtColor}">${pct}%</span>
+                  </div>
+                  <div class="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div class="h-full rounded-full ${barColor}" style="width:${Math.min(100, Number(pct))}%"></div>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between pt-0.5 text-[11px] text-slate-400 tabular-nums">
+                  <span>成交量</span>
+                  <span class="font-mono text-slate-300">${volText}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
     function rankBadgeHTML(rank, isFloat = false) {
       const n = Number(rank);
       const label = isFloat ? n.toFixed(1) : `#${n}`;
       if (n <= 10) {
-        return `<span class="inline-flex items-center rounded-md border border-yellow-400/50 bg-yellow-400/15 px-1.5 py-0.5 font-mono text-[11px] font-bold text-yellow-300">${label}</span>`;
+        return `<span class="inline-flex items-center rounded-md border border-rose-500/50 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[11px] font-bold text-rose-300">${label}</span>`;
       }
       if (n <= 30) {
-        return `<span class="inline-flex items-center rounded-md border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-300">${label}</span>`;
+        return `<span class="inline-flex items-center rounded-md border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-300">${label}</span>`;
       }
       return `<span class="font-mono text-xs text-slate-400">${label}</span>`;
     }
 
-    function probBarHTML(prob, compact = false) {
+    function probBarHTML(prob, compact = false, tone = 'rose') {
       const p = Math.max(0, Math.min(1, Number(prob) || 0));
       const pct = (p * 100).toFixed(compact ? 1 : 2);
-      const barColor = p >= 0.60 ? 'bg-emerald-400' : (p >= 0.50 ? 'bg-cyan-400' : 'bg-slate-500');
-      const txtColor = p >= 0.60 ? 'text-emerald-300 font-bold' : (p >= 0.50 ? 'text-cyan-200 font-medium' : 'text-slate-400');
+      const isAmber = tone === 'amber';
+      const barColor = p >= 0.55
+        ? (isAmber ? 'bg-amber-500' : 'bg-rose-500')
+        : (p >= 0.50 ? 'bg-slate-400' : 'bg-slate-600');
+      const txtColor = p >= 0.55
+        ? (isAmber ? 'text-amber-300 font-bold' : 'text-rose-300 font-bold')
+        : (p >= 0.50 ? 'text-slate-200 font-medium' : 'text-slate-400');
 
       if (compact) {
         return `
@@ -1490,8 +1557,8 @@
     function sortArrowHTML(key) {
       if (state.sortKey !== key) return '<span class="ml-1 text-slate-600">⇅</span>';
       return state.sortDir === 'asc'
-        ? '<span class="ml-1 text-cyan-400">▲</span>'
-        : '<span class="ml-1 text-cyan-400">▼</span>';
+        ? '<span class="ml-1 text-rose-400">▲</span>'
+        : '<span class="ml-1 text-rose-400">▼</span>';
     }
 
     function renderTable() {
@@ -1507,9 +1574,9 @@
             <th data-sort="Ticker" class="sortable cursor-pointer px-3 py-3 hover:text-white">代碼${sortArrowHTML('Ticker')}</th>
             <th data-sort="Close" class="sortable cursor-pointer px-3 py-3 text-right hover:text-white">收盤價${sortArrowHTML('Close')}</th>
             <th data-sort="Volume_Lot" class="sortable cursor-pointer px-3 py-3 text-right hover:text-white">量(張)${sortArrowHTML('Volume_Lot')}</th>
-            <th data-sort="Prob_Pure_GLM" class="sortable cursor-pointer px-2 py-3 text-center text-cyan-300/90 hover:text-white">純台 GLM${sortArrowHTML('Prob_Pure_GLM')}</th>
-            <th data-sort="Prob_Pure_RF" class="sortable cursor-pointer px-2 py-3 text-center text-cyan-300/90 hover:text-white">純台 RF${sortArrowHTML('Prob_Pure_RF')}</th>
-            <th data-sort="Prob_Pure_XGB" class="sortable cursor-pointer px-2 py-3 text-center text-cyan-300/90 hover:text-white">純台 XGB${sortArrowHTML('Prob_Pure_XGB')}</th>
+            <th data-sort="Prob_Pure_GLM" class="sortable cursor-pointer px-2 py-3 text-center text-rose-300/90 hover:text-white">純台 GLM${sortArrowHTML('Prob_Pure_GLM')}</th>
+            <th data-sort="Prob_Pure_RF" class="sortable cursor-pointer px-2 py-3 text-center text-rose-300/90 hover:text-white">純台 RF${sortArrowHTML('Prob_Pure_RF')}</th>
+            <th data-sort="Prob_Pure_XGB" class="sortable cursor-pointer px-2 py-3 text-center text-rose-300/90 hover:text-white">純台 XGB${sortArrowHTML('Prob_Pure_XGB')}</th>
             <th data-sort="Prob_Mix_GLM" class="sortable cursor-pointer px-2 py-3 text-center text-amber-300/90 hover:text-white">混美 GLM${sortArrowHTML('Prob_Mix_GLM')}</th>
             <th data-sort="Prob_Mix_RF" class="sortable cursor-pointer px-2 py-3 text-center text-amber-300/90 hover:text-white">混美 RF${sortArrowHTML('Prob_Mix_RF')}</th>
             <th data-sort="Prob_Mix_XGB" class="sortable cursor-pointer px-2 py-3 text-center text-amber-300/90 hover:text-white">混美 XGB${sortArrowHTML('Prob_Mix_XGB')}</th>
@@ -1554,22 +1621,22 @@
         tbody.innerHTML = `
           <tr>
             <td colspan="11" class="px-4 py-12 text-center text-xs text-slate-500 sm:text-sm">
-              ${state.syncMode === 'ERROR' ? '目前尚未載入數據，請參考上方診斷面板進行連線設定或匯入本機 CSV。' : '沒有符合目前篩選條件的標的，請調整搜尋或篩選條件。'}
+              ${state.syncMode === 'ERROR' ? '目前尚未載入數據，請參考上方診斷面板完成連線設定或手動匯入本機 CSV。' : '沒有符合目前篩選條件的標的，請調整篩選條件。'}
             </td>
           </tr>
         `;
       } else if (meta.isCompare) {
-        const cellHTML = (rVal, pVal) => {
+        const cellHTML = (rVal, pVal, tone) => {
           if (state.viewMode === 'RANK') return rankBadgeHTML(rVal);
-          if (state.viewMode === 'PROB') return probBarHTML(pVal, true);
-          return `<div class="flex flex-col items-center gap-1">${rankBadgeHTML(rVal)}${probBarHTML(pVal, true)}</div>`;
+          if (state.viewMode === 'PROB') return probBarHTML(pVal, true, tone);
+          return `<div class="flex flex-col items-center gap-1">${rankBadgeHTML(rVal)}${probBarHTML(pVal, true, tone)}</div>`;
         };
 
         tbody.innerHTML = pageRows.map(r => {
           const starred = state.watchlist.has(r.Ticker);
           const hot = isTop50AllModels(r);
           return `
-            <tr onclick="openDetailModal('${escapeHtml(r.Ticker)}')" class="cursor-pointer transition hover:bg-slate-800/70">
+            <tr onclick="openDetailModal('${escapeHtml(r.Ticker)}')" class="cursor-pointer transition hover:bg-[#131b2e]">
               <td class="px-3 py-2.5 text-center" onclick="event.stopPropagation(); toggleWatchlist('${escapeHtml(r.Ticker)}')">
                 <button type="button" class="text-base transition hover:scale-125 ${starred ? 'text-amber-400' : 'text-slate-600 hover:text-amber-300'}" title="切換持股追蹤">${starred ? '★' : '☆'}</button>
               </td>
@@ -1582,20 +1649,21 @@
               </td>
               <td class="px-3 py-2.5 text-right font-mono text-slate-200">${Number(r.Close).toFixed(2)}</td>
               <td class="px-3 py-2.5 text-right font-mono text-slate-400">${Number(r.Volume_Lot).toLocaleString()}</td>
-              <td class="px-2 py-2 text-center">${cellHTML(r.Rank_Pure_GLM, r.Prob_Pure_GLM)}</td>
-              <td class="px-2 py-2 text-center">${cellHTML(r.Rank_Pure_RF,  r.Prob_Pure_RF)}</td>
-              <td class="px-2 py-2 text-center">${cellHTML(r.Rank_Pure_XGB, r.Prob_Pure_XGB)}</td>
-              <td class="px-2 py-2 text-center">${cellHTML(r.Rank_Mix_GLM,  r.Prob_Mix_GLM)}</td>
-              <td class="px-2 py-2 text-center">${cellHTML(r.Rank_Mix_RF,   r.Prob_Mix_RF)}</td>
-              <td class="px-2 py-2 text-center">${cellHTML(r.Rank_Mix_XGB,  r.Prob_Mix_XGB)}</td>
+              <td class="px-2 py-2 text-center">${cellHTML(r.Rank_Pure_GLM, r.Prob_Pure_GLM, 'rose')}</td>
+              <td class="px-2 py-2 text-center">${cellHTML(r.Rank_Pure_RF,  r.Prob_Pure_RF,  'rose')}</td>
+              <td class="px-2 py-2 text-center">${cellHTML(r.Rank_Pure_XGB, r.Prob_Pure_XGB, 'rose')}</td>
+              <td class="px-2 py-2 text-center">${cellHTML(r.Rank_Mix_GLM,  r.Prob_Mix_GLM,  'amber')}</td>
+              <td class="px-2 py-2 text-center">${cellHTML(r.Rank_Mix_RF,   r.Prob_Mix_RF,   'amber')}</td>
+              <td class="px-2 py-2 text-center">${cellHTML(r.Rank_Mix_XGB,  r.Prob_Mix_XGB,  'amber')}</td>
             </tr>
           `;
         }).join('');
       } else {
+        const tone = state.activeGroup === 'TW_PURE' ? 'rose' : 'amber';
         tbody.innerHTML = pageRows.map(r => {
           const starred = state.watchlist.has(r.Ticker);
           return `
-            <tr onclick="openDetailModal('${escapeHtml(r.Ticker)}')" class="cursor-pointer transition hover:bg-slate-800/70">
+            <tr onclick="openDetailModal('${escapeHtml(r.Ticker)}')" class="cursor-pointer transition hover:bg-[#131b2e]">
               <td class="px-3 py-2.5 text-center" onclick="event.stopPropagation(); toggleWatchlist('${escapeHtml(r.Ticker)}')">
                 <button type="button" class="text-base transition hover:scale-125 ${starred ? 'text-amber-400' : 'text-slate-600 hover:text-amber-300'}" title="切換持股追蹤">${starred ? '★' : '☆'}</button>
               </td>
@@ -1604,7 +1672,7 @@
               <td class="px-3 py-2.5 font-mono text-slate-400">${escapeHtml(r.Data_Date || '--')}</td>
               <td class="px-3 py-2.5 text-right font-mono text-slate-200">${Number(r.Close).toFixed(2)}</td>
               <td class="px-3 py-2.5 text-right font-mono text-slate-400">${Number(r[meta.volCol] || 0).toLocaleString()}</td>
-              <td class="px-4 py-2.5 text-right">${probBarHTML(r[meta.probCol], false)}</td>
+              <td class="px-4 py-2.5 text-right">${probBarHTML(r[meta.probCol], false, tone)}</td>
             </tr>
           `;
         }).join('');
@@ -1619,7 +1687,7 @@
     }
 
     // =========================================================================
-    // 10. 個股 6 模型詳情 Modal
+    // 9. 個股 6 模型深度透視 Modal
     // =========================================================================
     window.openDetailModal = function(ticker) {
       const compareKey = `${DATASETS.TW_COMPARE.folder}/${DATASETS.TW_COMPARE.latestFile}`;
@@ -1641,7 +1709,7 @@
       document.getElementById('detail-vol').textContent = Number(isTW ? row.Volume_Lot : row.Volume_Shares || 0).toLocaleString();
 
       document.getElementById('detail-rank-label').textContent = has6Models ? '6 模型平均名次' : '目前模型名次';
-      document.getElementById('detail-rank').textContent = has6Models ? `#${row.Avg_Rank_6}` : `#${row.Rank || '--'}`;
+      document.getElementById('detail-rank').textContent = has6Models ? `#${Number(row.Avg_Rank_6).toFixed(1)}` : `#${row.Rank || '--'}`;
 
       const starBtn = document.getElementById('detail-star-btn');
       const syncStarBtn = () => {
@@ -1655,12 +1723,12 @@
 
       if (has6Models) {
         const items = [
-          { name: '純台股 GLM', prob: row.Prob_Pure_GLM, rank: row.Rank_Pure_GLM, bar: 'bg-cyan-400',  tag: 'text-cyan-300' },
-          { name: '純台股 RF',  prob: row.Prob_Pure_RF,  rank: row.Rank_Pure_RF,  bar: 'bg-cyan-400',  tag: 'text-cyan-300' },
-          { name: '純台股 XGB', prob: row.Prob_Pure_XGB, rank: row.Rank_Pure_XGB, bar: 'bg-cyan-400',  tag: 'text-cyan-300' },
-          { name: '混美股 GLM', prob: row.Prob_Mix_GLM,  rank: row.Rank_Mix_GLM,  bar: 'bg-amber-400', tag: 'text-amber-300' },
-          { name: '混美股 RF',  prob: row.Prob_Mix_RF,   rank: row.Rank_Mix_RF,   bar: 'bg-amber-400', tag: 'text-amber-300' },
-          { name: '混美股 XGB', prob: row.Prob_Mix_XGB,  rank: row.Rank_Mix_XGB,  bar: 'bg-amber-400', tag: 'text-amber-300' },
+          { name: '純台股 GLM', prob: row.Prob_Pure_GLM, rank: row.Rank_Pure_GLM, bar: 'bg-rose-500',  tag: 'text-rose-300' },
+          { name: '純台股 RF',  prob: row.Prob_Pure_RF,  rank: row.Rank_Pure_RF,  bar: 'bg-rose-500',  tag: 'text-rose-300' },
+          { name: '純台股 XGB', prob: row.Prob_Pure_XGB, rank: row.Rank_Pure_XGB, bar: 'bg-rose-500',  tag: 'text-rose-300' },
+          { name: '混美股 GLM', prob: row.Prob_Mix_GLM,  rank: row.Rank_Mix_GLM,  bar: 'bg-amber-500', tag: 'text-amber-300' },
+          { name: '混美股 RF',  prob: row.Prob_Mix_RF,   rank: row.Rank_Mix_RF,   bar: 'bg-amber-500', tag: 'text-amber-300' },
+          { name: '混美股 XGB', prob: row.Prob_Mix_XGB,  rank: row.Rank_Mix_XGB,  bar: 'bg-amber-500', tag: 'text-amber-300' },
         ];
 
         barsEl.innerHTML = items.map(it => {
@@ -1679,17 +1747,17 @@
           `;
         }).join('');
 
-        const avgPure = ((row.Prob_Pure_GLM + row.Prob_Pure_RF + row.Prob_Pure_XGB) / 3) * 100;
-        const avgMix  = ((row.Prob_Mix_GLM  + row.Prob_Mix_RF  + row.Prob_Mix_XGB)  / 3) * 100;
+        const avgPure = calcPureAvgProb(row) * 100;
+        const avgMix  = calcMixAvgProb(row) * 100;
         const diff = avgPure - avgMix;
         const absDiff = Math.abs(diff);
 
         if (absDiff < 3) {
-          verdictEl.innerHTML = `<span class="font-semibold text-emerald-300">✅ 雙市場高度共識：</span>純台股平均 (${avgPure.toFixed(1)}%) 與混美股平均 (${avgMix.toFixed(1)}%) 差距僅 ${absDiff.toFixed(1)}%，量價訊號穩定一致。`;
+          verdictEl.innerHTML = `<span class="font-semibold text-emerald-300">✅ 雙市場高度共識：</span>純台股均機率 (${avgPure.toFixed(1)}%) 與混美股均機率 (${avgMix.toFixed(1)}%) 差距僅 ${absDiff.toFixed(1)}%，量價訊號穩定一致。`;
         } else if (diff > 0) {
-          verdictEl.innerHTML = `<span class="font-semibold text-cyan-300">🇹🇼 純台股模型更看好：</span>純台股平均 (${avgPure.toFixed(1)}%) 領先混美股 (${avgMix.toFixed(1)}%) 達 ${absDiff.toFixed(1)}%，走勢更貼合台股本土漲跌幅慣性。`;
+          verdictEl.innerHTML = `<span class="font-semibold text-rose-300">🇹🇼 純台股模型更看好：</span>純台股均機率 (${avgPure.toFixed(1)}%) 領先混美股 (${avgMix.toFixed(1)}%) 達 ${absDiff.toFixed(1)}%，走勢更貼合台股本土漲跌幅慣性。`;
         } else {
-          verdictEl.innerHTML = `<span class="font-semibold text-amber-300">🌐 混美股模型更看好：</span>混美股平均 (${avgMix.toFixed(1)}%) 領先純台股 (${avgPure.toFixed(1)}%) 達 ${absDiff.toFixed(1)}%，偏向強波動或動能延伸型態。`;
+          verdictEl.innerHTML = `<span class="font-semibold text-amber-300">🌐 混美股模型更看好：</span>混美股均機率 (${avgMix.toFixed(1)}%) 領先純台股 (${avgPure.toFixed(1)}%) 達 ${absDiff.toFixed(1)}%，偏向強波動或動能延伸型態。`;
         }
         verdictEl.classList.remove('hidden');
       } else {
@@ -1699,12 +1767,12 @@
         barsEl.innerHTML = `
           <div>
             <div class="mb-1 flex items-center justify-between text-xs tabular-nums">
-              <span class="font-medium text-cyan-300">${meta.label}</span>
+              <span class="font-medium text-rose-300">${meta.label}</span>
               <span class="font-mono font-bold text-white">${pct}%</span>
             </div>
             <div class="relative h-3 w-full overflow-hidden rounded-full bg-slate-800">
               <div class="absolute inset-y-0 left-1/2 z-10 w-px border-l border-dashed border-slate-400/70"></div>
-              <div class="h-full rounded-full bg-emerald-400" style="width:${Math.min(100, Number(pct))}%"></div>
+              <div class="h-full rounded-full bg-rose-500" style="width:${Math.min(100, Number(pct))}%"></div>
             </div>
           </div>
         `;
@@ -1716,8 +1784,8 @@
         const code = ticker.replace(/\.(TW|TWO)$/i, '');
         linksEl.innerHTML = `
           <a href="https://tw.stock.yahoo.com/quote/${encodeURIComponent(ticker)}" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-purple-500/40 bg-purple-500/15 px-3 py-1.5 text-xs font-medium text-purple-200 hover:bg-purple-500/25">Yahoo 奇摩股市 ↗</a>
-          <a href="https://www.wantgoo.com/stock/${encodeURIComponent(code)}" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/25">玩股網 ↗</a>
-          <a href="https://goodinfo.tw/tw/StockDetail.asp?STOCK_ID=${encodeURIComponent(code)}" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/25">Goodinfo ↗</a>
+          <a href="https://www.wantgoo.com/stock/${encodeURIComponent(code)}" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/25">玩股網 ↗</a>
+          <a href="https://goodinfo.tw/tw/StockDetail.asp?STOCK_ID=${encodeURIComponent(code)}" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-medium text-amber-200 hover:bg-amber-500/25">Goodinfo ↗</a>
         `;
       } else {
         linksEl.innerHTML = `
@@ -1743,7 +1811,7 @@
     };
 
     // =========================================================================
-    // 11. 連線設定 Modal 與即時連線測試
+    // 10. 連線設定 Modal 與即時測試
     // =========================================================================
     function openSettingsModal(focusToken = false) {
       document.getElementById('cfg-owner').value    = state.config.owner;
@@ -1758,8 +1826,7 @@
       modal.classList.add('flex');
 
       if (focusToken) {
-        const tokenInput = document.getElementById('cfg-token');
-        tokenInput.focus();
+        document.getElementById('cfg-token').focus();
         document.getElementById('token-setup-section').scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }
@@ -1772,7 +1839,7 @@
       const token    = document.getElementById('cfg-token').value.trim();
       const box      = document.getElementById('cfg-test-result');
 
-      box.className = 'rounded-xl border border-slate-700 bg-[#0b1120] p-3 font-mono text-[11px] text-slate-300';
+      box.className = 'rounded-xl border border-slate-700 bg-[#0b0f19] p-3 font-mono text-[11px] text-slate-300';
       box.textContent = '🔍 正在測試 GitHub API 連線、最新 Commit 與 Workflow 權限...';
       box.classList.remove('hidden');
 
@@ -1798,7 +1865,7 @@
           const wData = await wRes.json();
           lines.push(`✅ 排程檔確認存在：${wData.name} (${wData.state})`);
         } else {
-          lines.push(`⚠️ 無法讀取排程檔 ${workflow} (HTTP ${wRes.status})：若要使用「遠端重算」請確認 Actions 權限與檔名`);
+          lines.push(`⚠️ 無法讀取排程檔 ${workflow} (HTTP ${wRes.status})：若要使用「遠端重算」請確認 Actions 權限`);
         }
       } catch (err) {
         allOk = false;
@@ -1810,7 +1877,7 @@
     }
 
     // =========================================================================
-    // 12. 本機 CSV 手動匯入與篩選結果匯出
+    // 11. 本機 CSV 匯入與篩選 CSV 下載
     // =========================================================================
     function handleLocalCSVFile(file) {
       if (!file) return;
@@ -1821,7 +1888,6 @@
           showToast('❌ 無法解析該 CSV，請確認檔案格式正確');
           return;
         }
-        // 自動判斷匯入的 CSV 屬於哪個檢視
         const sample = rows[0];
         if (sample.Avg_Rank_6 !== undefined) {
           state.activeGroup = 'TW_COMPARE';
@@ -1845,7 +1911,6 @@
         }
 
         hideDiagnosticPanel();
-        document.getElementById('demo-mode-banner').classList.add('hidden');
         state.selectedFile = file.name;
         state.rawRows = rows;
         state.syncMode = 'LOCAL';
@@ -1880,11 +1945,11 @@
       a.download = `filtered_${state.activeGroup}_${dateStr}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast(`✅ 已匯出 ${state.filteredRows.length} 筆篩選結果 CSV`);
+      showToast(`✅ 已下載 ${state.filteredRows.length} 筆篩選結果 CSV`);
     }
 
     // =========================================================================
-    // 13. 工具函數與事件綁定
+    // 12. 工具函數與事件綁定
     // =========================================================================
     function escapeHtml(str) {
       return String(str ?? '')
@@ -1934,22 +1999,16 @@
       document.getElementById('btn-history-modal').addEventListener('click', openHistoryModal);
       document.getElementById('btn-open-settings').addEventListener('click', () => openSettingsModal(false));
 
-      // 輪詢停止按鈕
+      // 輪詢停止
       document.getElementById('btn-stop-poll').addEventListener('click', () => {
         stopActionPolling();
         document.getElementById('action-poll-banner').classList.add('hidden');
         showToast('已停止追蹤遠端任務，你隨時可手動點「🔄 強制抓取最新數據」');
       });
 
-      // 診斷警報按鈕 & Demo 控制
+      // 診斷警報按鈕
       document.getElementById('btn-diag-token').addEventListener('click', () => openSettingsModal(true));
       document.getElementById('btn-diag-local').addEventListener('click', () => { fileInput.value = ''; fileInput.click(); });
-      document.getElementById('btn-diag-demo').addEventListener('click', activateDemoPreview);
-      document.getElementById('btn-exit-demo').addEventListener('click', () => {
-        state.cache = {};
-        state.commitInfo = null;
-        loadCurrentDataset(true);
-      });
 
       // 分組與演算法切換
       document.querySelectorAll('.group-tab').forEach(btn => {
@@ -1957,11 +2016,7 @@
           state.activeGroup = btn.dataset.group;
           state.selectedFile = null;
           updateHistoryButtonLabel();
-          if (state.syncMode === 'DEMO') {
-            activateDemoPreview();
-          } else {
-            loadCurrentDataset(false);
-          }
+          loadCurrentDataset(false);
         });
       });
 
@@ -1970,11 +2025,7 @@
           state.activeModel = btn.dataset.model;
           state.selectedFile = null;
           updateHistoryButtonLabel();
-          if (state.syncMode === 'DEMO') {
-            activateDemoPreview();
-          } else {
-            loadCurrentDataset(false);
-          }
+          loadCurrentDataset(false);
         });
       });
 
@@ -1997,14 +2048,14 @@
         applyFiltersAndRender();
       });
 
-      document.getElementById('select-page-size').addEventListener('change', e => {
-        state.pageSize = e.target.value === 'ALL' ? 'ALL' : Number(e.target.value);
+      document.getElementById('filter-consensus').addEventListener('change', e => {
+        state.consensusFilter = e.target.value;
         state.currentPage = 1;
         applyFiltersAndRender();
       });
 
-      document.getElementById('btn-top50-all').addEventListener('click', () => {
-        state.onlyTop50All = !state.onlyTop50All;
+      document.getElementById('select-page-size').addEventListener('change', e => {
+        state.pageSize = e.target.value === 'ALL' ? 'ALL' : Number(e.target.value);
         state.currentPage = 1;
         applyFiltersAndRender();
       });
@@ -2020,12 +2071,13 @@
         state.searchQuery = '';
         state.maxPrice = 'ALL';
         state.minVol = 'ALL';
-        state.onlyTop50All = false;
+        state.consensusFilter = 'ALL';
         state.onlyWatchlist = false;
         state.currentPage = 1;
         document.getElementById('search-input').value = '';
         document.getElementById('filter-max-price').value = 'ALL';
         document.getElementById('filter-min-vol').value = 'ALL';
+        document.getElementById('filter-consensus').value = 'ALL';
         updateWatchlistUI();
         applyFiltersAndRender();
       });
@@ -2039,7 +2091,7 @@
 
       document.getElementById('btn-export-csv').addEventListener('click', exportFilteredCSV);
 
-      // 分頁按鈕
+      // 分頁
       document.getElementById('btn-prev-page').addEventListener('click', () => {
         if (state.currentPage > 1) { state.currentPage--; renderTable(); }
       });
@@ -2048,7 +2100,7 @@
         renderTable();
       });
 
-      // Modal 關閉控制
+      // Modal 關閉
       ['detail-modal', 'history-modal', 'settings-modal'].forEach(id => {
         const el = document.getElementById(id);
         el.addEventListener('click', e => { if (e.target === el) closeModal(id); });
