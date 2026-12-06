@@ -23,7 +23,7 @@ jobs:
 
       - name: 3. 安裝預測套件
         run: |
-          Rscript -e 'install.packages(c("quantmod", "dplyr", "zoo", "randomForest", "xgboost"))'
+          Rscript -e 'install.packages(c("quantmod", "dplyr", "zoo", "randomForest", "xgboost", "httr", "jsonlite"))'
 
       - name: 4. 執行 6 模型盤後預測
         run: Rscript daily_predict.R
