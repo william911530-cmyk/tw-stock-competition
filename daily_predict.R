@@ -8,6 +8,8 @@ library(randomForest)
 library(xgboost)
 
 source("feature_fn.R")
+source("tw_official_patch.R")
+official_today <- fetch_tw_official_today()
 tickers <- read.csv("tickers.csv", stringsAsFactors = FALSE)$Ticker
 print(paste("準備抓取並預測", length(tickers), "檔活躍標的..."))
 
@@ -45,6 +47,8 @@ for (tk in tickers) {
     filter(!is.na(Adj.Close), Adj.Close > 0) %>%
     distinct(Date, .keep_all = TRUE) %>%
     arrange(Date)
+
+  df <- append_tw_official(df, tk, official_today)
   
   if (nrow(df) < 25) next
   
